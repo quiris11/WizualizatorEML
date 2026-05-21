@@ -905,17 +905,17 @@ function extractPlainTextFromMultipart(body, boundary) {
         }
 
         if (partCT.includes('text/plain')) {
-            plainTextBody = decodeBody(partBody, encoding, partCharset);
-            plainCharset  = partCharset;
+            const decoded = decodeBody(partBody, encoding, partCharset);
+            plainTextBody = (plainTextBody ? plainTextBody + '\n' : '') + decoded;
+            plainCharset  = plainCharset || partCharset;
             continue;
         }
         if (partCT.includes('text/html')) {
-            htmlBody = decodeBody(partBody, encoding, partCharset);
-            // Treść jest już zdekodowana do Unicode — nadpisz deklaracje charset
-            // żeby przeglądarka nie próbowała ponownie interpretować jako oryginalny charset
-            htmlBody = htmlBody
+            let decoded = decodeBody(partBody, encoding, partCharset);
+            decoded = decoded
                 .replace(/<meta\s+http-equiv\s*=\s*["']?content-type["']?[^>]*>/gi, '<meta charset="UTF-8">')
                 .replace(/<meta\s+charset\s*=[^>]*>/gi, '<meta charset="UTF-8">');
+            htmlBody = (htmlBody ? htmlBody + '\n' : '') + decoded;
             continue;
         }
 
