@@ -13,7 +13,7 @@ SCRIPT_SRC="./eml-gmail.sh"
 TEMPLATE_SRC="./EML-Gmail.html"
 
 APP_NAME="Wizualizator EML"
-APP_DIR="$HOME/Applications/${APP_NAME}.app"
+APP_DIR="/Applications/${APP_NAME}.app"
 TEMPLATE_DEST="/usr/local/share/eml-gmail/index.html"
 BIN_DEST="/usr/local/bin/eml-gmail"
 BUNDLE_ID="local.eml-gmail"
@@ -96,7 +96,7 @@ plist["LSMinimumSystemVersion"]  = "11.0"
 plist["CFBundleDocumentTypes"]   = [{
     "CFBundleTypeName":       "Email Message",
     "CFBundleTypeRole":       "Viewer",
-    "LSHandlerRank":          "Alternate",
+    "LSHandlerRank":          "Owner",
     "CFBundleTypeExtensions": ["eml", "msg"],
     "CFBundleTypeMIMETypes":  ["message/rfc822", "application/vnd.ms-outlook"],
     "LSItemContentTypes":     ["com.apple.mail.email", "public.email-message"],
@@ -129,8 +129,6 @@ fi
 # ── Ustaw jako domyślną aplikację ──
 if command -v duti &>/dev/null; then
     duti -s "$BUNDLE_ID" com.apple.mail.email all
-    duti -s "$BUNDLE_ID" .eml all
-    duti -s "$BUNDLE_ID" .msg all
     echo "  ✔ Ustawiono jako domyślną aplikację dla .eml / .msg"
 else
     echo ""
