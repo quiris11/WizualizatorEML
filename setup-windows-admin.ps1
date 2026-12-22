@@ -166,6 +166,87 @@ Set-ItemProperty -Path $arpKey -Name "QuietUninstallString" `
 
 Write-Host "  OK Zarejestrowano w Dodaj/Usun Programy"
 
+# -- Usuniecie starych instalacji "dla jednego uzytkownika" (marzec 2026) --
+# Ich wpis w rejestrze uzytkownika ma pierwszenstwo przed HKLM i uruchamialby stara wersje.
+function Remove-OldUserFiles([string]$Dir) {
+    $item = Get-Item -LiteralPath $Dir -Force -ErrorAction SilentlyContinue
+    if (-not $item) { return $false }
+    # Katalog nalezy do uzytkownika: nie wchodz w dowiazania, kasuj tylko znane pliki
+    if ($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) { throw "$Dir jest dowiazaniem - pomijam" }
+    foreach ($name in @("index.html", "eml-gmail.ps1", "eml-gmail.bat")) {
+        $file = Join-Path $Dir $name
+        if (Test-Path -LiteralPath $file) { Remove-Item -LiteralPath $file -Force -ErrorAction Stop }
+    }
+    if (-not (Get-ChildItem -LiteralPath $Dir -Force)) { Remove-Item -LiteralPath $Dir -Force -ErrorAction Stop }
+    return $true
+}
+
+function Remove-OldUserKey([string]$HiveName) {
+    $classes = [Microsoft.Win32.Registry]::Users.OpenSubKey($HiveName, $true)
+    if (-not $classes) { throw "brak dostepu do rejestru uzytkownika" }
+    try {
+        $cmdKey = $classes.OpenSubKey("$PROG_ID\shell\open\command")
+        if (-not $cmdKey) { return $false }
+        $command = [string]$cmdKey.GetValue("")
+        $cmdKey.Close()
+        if ($command -notlike "*\AppData\Local\eml-gmail\*") { return $false }
+        $classes.DeleteSubKeyTree($PROG_ID)
+        return $true
+    } finally { $classes.Close() }
+}
+
+function Remove-OldUserInstalls {
+    $ErrorActionPreference = "Continue"   # klopot z jednym kontem nie przerywa instalacji
+    $found = 0
+    $list = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey("SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList")
+    foreach ($sid in $list.GetSubKeyNames()) {
+        if ($sid -notmatch '^S-1-(5-21|12-1)-[\d-]+$') { continue }   # tylko konta ludzi
+        $entry = $list.OpenSubKey($sid)
+        $userDir = [string]$entry.GetValue("ProfileImagePath")
+        $entry.Close()
+        if (-not $userDir -or -not (Test-Path -LiteralPath $userDir)) { continue }
+
+        $hive = "${sid}_Classes"
+        $mounted = $false
+        try {
+            $open = [Microsoft.Win32.Registry]::Users.OpenSubKey($hive)
+            if ($open) {
+                $open.Close()
+            } else {
+                # Uzytkownik niezalogowany: podlacz na chwile jego plik rejestru
+                $dat = Join-Path $userDir "AppData\Local\Microsoft\Windows\UsrClass.dat"
+                if (Test-Path -LiteralPath $dat) {
+                    $hive = "EmlGmailCleanup"
+                    & reg.exe load "HKU\$hive" $dat 2>&1 | Out-Null
+                    if ($LASTEXITCODE -ne 0) { throw "nie mozna odczytac rejestru uzytkownika" }
+                    $mounted = $true
+                } else { $hive = $null }
+            }
+            $keyRemoved = $false
+            if ($hive) { $keyRemoved = Remove-OldUserKey $hive }
+            # Pliki dopiero po wpisie: inaczej dwuklik wskazywalby na nieistniejacy skrypt
+            $filesRemoved = Remove-OldUserFiles (Join-Path $userDir "AppData\Local\eml-gmail")
+            if ($keyRemoved -or $filesRemoved) {
+                $found++
+                Write-Host "  OK Usunieto stara wersje: $userDir"
+            }
+        } catch {
+            Write-Warning "  Nie sprawdzono lub nie usunieto starej wersji: $userDir ($($_.Exception.Message))"
+        } finally {
+            if ($mounted) {
+                [GC]::Collect(); [GC]::WaitForPendingFinalizers()
+                & reg.exe unload "HKU\EmlGmailCleanup" 2>&1 | Out-Null
+                if ($LASTEXITCODE -ne 0) { Write-Warning "  Nie odlaczono rejestru: $userDir (zwolni sie po restarcie)" }
+            }
+        }
+    }
+    $list.Close()
+    if ($found -eq 0) { Write-Host "  OK Nie usunieto zadnej starej wersji (brak lub ostrzezenia powyzej)" }
+}
+
+Write-Host "Szukanie starych wersji na kontach uzytkownikow..."
+try { Remove-OldUserInstalls } catch { Write-Warning "  Sprzatanie starych wersji nie powiodlo sie: $($_.Exception.Message)" }
+
 # -- Powiadomienie Explorera --
 Add-Type -MemberDefinition '[DllImport("shell32.dll")] public static extern void SHChangeNotify(int e, uint f, IntPtr a, IntPtr b);' -Name WinAPI -Namespace Shell32 -ErrorAction SilentlyContinue
 [Shell32.WinAPI]::SHChangeNotify(0x08000000, 0x0000, [IntPtr]::Zero, [IntPtr]::Zero)
