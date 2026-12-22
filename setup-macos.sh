@@ -21,6 +21,11 @@ TEMPLATE_DEST="/usr/local/share/eml-gmail/index.html"
 BIN_DEST="/usr/local/bin/eml-gmail"
 BUNDLE_ID="local.eml-gmail"
 
+# Po uruchomieniu przez sudo domyślne aplikacje trzeba ustawić użytkownikowi, nie rootowi
+as_user() {
+    if [[ $EUID -eq 0 && -n "${SUDO_USER:-}" ]]; then sudo -H -u "$SUDO_USER" "$@"; else "$@"; fi
+}
+
 # ── Sprawdzenie plików źródłowych ──
 [[ ! -f "$SCRIPT_SRC" ]]   && { echo "Błąd: brak $SCRIPT_SRC"   >&2; exit 1; }
 [[ ! -f "$TEMPLATE_SRC" ]] && { echo "Błąd: brak $TEMPLATE_SRC" >&2; exit 1; }
@@ -58,7 +63,7 @@ sudo chmod 755 "$BIN_DEST"
 echo "  ✔ Skrypt zainstalowany"
 
 # ── Usuń starą wersję aplikacji ──
-[[ -d "$APP_DIR" ]] && { rm -rf "$APP_DIR"; echo "  ✔ Usunięto starą wersję"; }
+[[ -d "$APP_DIR" ]] && { sudo rm -rf "$APP_DIR"; echo "  ✔ Usunięto starą wersję"; }
 
 # ── Utwórz AppleScript z obsługą on open ──
 # UWAGA: shell script w .app NIE otrzymuje pliku jako $1.
@@ -104,7 +109,17 @@ plist["CFBundleDocumentTypes"]   = [{
     "LSHandlerRank":          "Owner",
     "CFBundleTypeExtensions": ["eml", "msg"],
     "CFBundleTypeMIMETypes":  ["message/rfc822", "application/vnd.ms-outlook"],
-    "LSItemContentTypes":     ["com.apple.mail.email", "public.email-message"],
+    "LSItemContentTypes":     ["com.apple.mail.email", "public.email-message", "local.eml-gmail.msg"],
+}]
+# macOS nie zna typu .msg, a nieznanemu typowi nie da się przypisać domyślnej aplikacji
+plist["UTImportedTypeDeclarations"] = [{
+    "UTTypeIdentifier":       "local.eml-gmail.msg",
+    "UTTypeDescription":      "Outlook Message",
+    "UTTypeConformsTo":       ["public.data"],
+    "UTTypeTagSpecification": {
+        "public.filename-extension": ["msg"],
+        "public.mime-type":          ["application/vnd.ms-outlook"],
+    },
 }]
 with open(plist_path, "wb") as f:
     plistlib.dump(plist, f)
@@ -127,35 +142,58 @@ fi
 # ── Rejestracja w Launch Services ──
 LSREGISTER="/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
 if [[ -x "$LSREGISTER" ]]; then
-    "$LSREGISTER" -f "$APP_DIR"
+    as_user "$LSREGISTER" -f "$APP_DIR"
     echo "  ✔ Zarejestrowano w Launch Services"
 fi
 
 # ── Ustaw jako domyślną aplikację ──
 if command -v duti &>/dev/null; then
-    for TYPE in com.apple.mail.email .msg; do
-        if duti -s "$BUNDLE_ID" "$TYPE" all; then
-            echo "  ✔ Ustawiono jako domyślną aplikację dla $TYPE"
+    # .msg: najpierw typ zgłoszony przez naszą aplikację, potem typ innego programu (np. Outlooka).
+    # Ta druga próba zawodzi, gdy takiego programu nie ma — dlatego liczy się wynik końcowy.
+    as_user duti -s "$BUNDLE_ID" com.apple.mail.email all  || true
+    as_user duti -s "$BUNDLE_ID" "$BUNDLE_ID.msg" all      || true
+    as_user duti -s "$BUNDLE_ID" .msg all 2>/dev/null      || true
+    echo "  Jeśli macOS zapyta o zmianę domyślnej aplikacji — potwierdź."
+    for EXT in eml msg; do
+        CURRENT=$(as_user duti -x "$EXT" 2>/dev/null || true)
+        if [[ "$CURRENT" == *"$BUNDLE_ID"* ]]; then
+            echo "  ✔ Domyślna aplikacja dla .$EXT: $APP_NAME"
         else
-            echo "  ⚠  Nie udało się ustawić domyślnej aplikacji dla $TYPE — ustaw ręcznie w Finderze"
+            echo "  ⚠  .$EXT nie otwiera się jeszcze w $APP_NAME — potwierdź okienko macOS albo ustaw ręcznie w Finderze"
         fi
     done
 else
     echo ""
     echo "  ⚠  duti nie jest zainstalowane."
-    echo "     CLI:  brew install duti && duti -s $BUNDLE_ID .eml all && duti -s $BUNDLE_ID .msg all"
+    echo "     CLI:  brew install duti && duti -s $BUNDLE_ID .eml all && duti -s $BUNDLE_ID $BUNDLE_ID.msg all"
     echo "     GUI:  PPM na plik .eml → Otwórz za pomocą → Inna aplikacja"
     echo "           → $APP_DIR → Zawsze otwieraj"
 fi
 
 echo ""
-echo "╔══════════════════════════════════════════════╗"
-echo "║  ✔  Instalacja zakończona!                   ║"
-echo "╠══════════════════════════════════════════════╣"
-echo "║  Aplikacja : $APP_DIR"
-echo "║  Szablon   : $TEMPLATE_DEST"
-echo "║  CLI       : $BIN_DEST"
-echo "╠══════════════════════════════════════════════╣"
-echo "║  Test: otwórz dowolny plik .eml w Finderze   ║"
-echo "║  CLI:  eml-gmail ~/plik.eml                  ║"
-echo "╚══════════════════════════════════════════════╝"
+# Ramka dopasowana do najdłuższego wiersza ("-" = linia oddzielająca)
+print_box() {
+    local line bar pad width=0
+    for line in "$@"; do (( ${#line} > width )) && width=${#line}; done
+    printf -v bar '%*s' $((width + 4)) ''
+    bar=${bar// /═}
+    echo "╔${bar}╗"
+    for line in "$@"; do
+        if [[ "$line" == "-" ]]; then echo "╠${bar}╣"; continue; fi
+        printf -v pad '%*s' $((width - ${#line})) ''
+        echo "║  ${line}${pad}  ║"
+    done
+    echo "╚${bar}╝"
+}
+
+# Długość polskich liter i znaku ✔ liczy się poprawnie tylko w UTF-8 (sudo bywa bez LANG)
+export LC_ALL=en_US.UTF-8
+print_box \
+    "✔  Instalacja zakończona!" \
+    - \
+    "Aplikacja : $APP_DIR" \
+    "Szablon   : $TEMPLATE_DEST" \
+    "CLI       : $BIN_DEST" \
+    - \
+    "Test: otwórz dowolny plik .eml w Finderze" \
+    "CLI:  eml-gmail ~/plik.eml"
