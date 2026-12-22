@@ -93,6 +93,7 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Wizualizator EML")]
 [assembly: AssemblyProduct("Wizualizator EML")]
+[assembly: AssemblyCompany("Robert B\u0142aut")]
 [assembly: AssemblyVersion("1.2.0.0")]
 
 static class Launcher {
@@ -220,7 +221,7 @@ $arpKey = "HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Wizualizato
 Confirm-RegKey $arpKey
 Set-ItemProperty -Path $arpKey -Name "DisplayName"          -Value "Wizualizator EML"
 Set-ItemProperty -Path $arpKey -Name "DisplayVersion"       -Value "1.2"
-Set-ItemProperty -Path $arpKey -Name "Publisher"            -Value "eml-gmail"
+Set-ItemProperty -Path $arpKey -Name "Publisher"            -Value "Robert B$([char]0x0142)aut"
 Set-ItemProperty -Path $arpKey -Name "InstallDate"          -Value (Get-Date -Format "yyyyMMdd")
 Set-ItemProperty -Path $arpKey -Name "InstallLocation"      -Value $INSTALL_DIR
 Set-ItemProperty -Path $arpKey -Name "DisplayIcon"          -Value $iconPath
