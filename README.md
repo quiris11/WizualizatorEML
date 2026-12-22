@@ -19,7 +19,7 @@ Kolejność działania po dwukliku:
 5. JavaScript parsuje wiadomość lokalnie i wyświetla:
     - nadawcę, odbiorcę, temat
     - treść wiadomości (HTML lub tekst)
-    - załączniki z możliwością pobrania; dołączone wiadomości można otworzyć przyciskiem „Pokaż”
+    - załączniki: pobieranie pojedynczo lub wszystkich naraz (`.zip`); zdjęcia i dołączone wiadomości można otworzyć przyciskiem „Pokaż”
     - żółte ostrzeżenie, gdy czegoś nie da się pokazać (np. załącznik jest tylko odnośnikiem)
 
 **Na Linuksie** — instalator rejestruje plik `.desktop` jako domyślną aplikację do otwierania `.eml`oraz `.msg` 
@@ -36,12 +36,13 @@ która odbiera zdarzenia otwarcia pliku (`on open`) i przekazuje ścieżkę do s
 
 Wizualizator umożliwia wygodne odpowiadanie na wczytaną wiadomość przez Gmail:
 
-1. **Skopiuj cytowaną treść** — kliknij przycisk `📋 Skopiuj cytowanie`, który kopiuje oryginalną wiadomość do schowka z zachowanym formatowaniem HTML (pogrubienia, kursywy, linki, tabele)
-2. **Otwórz szkic odpowiedzi** — kliknij przycisk `✉️ Otwórz szkic odpowiedzi w Gmail`, który otwiera Gmail w nowej karcie z automatycznie uzupełnionym:
+1. Kliknij **Odpowiedz w Gmail** — program kopiuje cytat oryginalnej wiadomości do schowka (z formatowaniem, jeśli było) i otwiera Gmail w nowej karcie z uzupełnionym:
     - adresatem (`Do:`) — adres nadawcy oryginalnej wiadomości
     - tematem (`Re: ...`) — temat oryginalnej wiadomości z prefiksem `Re:`
-3. **Wklej cytowanie** — w oknie Gmaila wklej treść ze schowka skrótem `Ctrl+V` (Windows/Linux) lub `Cmd+V` (macOS)
-4. Napisz odpowiedź i wyślij
+2. Kliknij w pole treści i wklej cytat skrótem `Ctrl+V` (Windows/Linux) lub `Cmd+V` (macOS)
+3. Napisz odpowiedź i wyślij
+
+Przycisk **Kopiuj cytat** kopiuje sam cytat, bez otwierania Gmaila.
 
 > **Wskazówka:** wiadomości w formacie HTML zachowują pełne formatowanie przy wklejaniu w Gmail. Wiadomości tekstowe są wklejane jako zwykły tekst z cytowaniem oznaczonym `>`.
 
@@ -52,8 +53,8 @@ Wizualizator umożliwia wygodne odpowiadanie na wczytaną wiadomość przez Gmai
 Plik `EML-Gmail.html` można używać **samodzielnie, bez instalacji**. Wystarczy otworzyć go w przeglądarce i wczytać plik `.eml` lub `.msg` ręcznie:
 
 1. Otwórz `EML-Gmail.html` w przeglądarce (dwuklik lub `Plik → Otwórz`)
-2. Przeciągnij plik `.eml` lub `.msg` na strefę upuszczania **lub** kliknij `Wybierz plik .eml`
-3. Wizualizator wyświetli treść wiadomości
+2. Przeciągnij plik `.eml` lub `.msg` w dowolne miejsce strony **lub** kliknij `Wybierz plik`
+3. Wizualizator wyświetli treść wiadomości; następną otworzysz tak samo albo przyciskiem `Otwórz inny`
 
 Jest to przydatne gdy:
 
@@ -77,6 +78,7 @@ setup-linux.sh              ← instalator Linux
 setup-macos.sh              ← instalator macOS
 setup-windows-admin.ps1     ← instalator Windows (wymaga uprawnień admina)
 uninstall-windows-admin.ps1 ← dezinstalator Windows
+icons/                      ← ikona programu (bez niej zostaje ikona systemowa)
 ```
 
 
@@ -188,6 +190,7 @@ Instalator automatycznie:
 - Kopiuje skrypt CLI → `%ProgramFiles%\eml-gmail\eml-gmail.ps1`
 - Kopiuje szablon HTML → `%ProgramFiles%\eml-gmail\index.html`
 - Kopiuje dezinstalator → `%ProgramFiles%\eml-gmail\uninstall.ps1`
+- Buduje program startowy `WizualizatorEML.exe`, dzięki któremu po dwukliku nie miga czarne okno
 - Tworzy wrapper `eml-gmail.bat` — wywołanie z CMD/PowerShell jako `eml-gmail`
 - Dodaje katalog instalacji do systemowego `PATH` (`HKLM`)
 - Rejestruje ProgID `EML.Viewer` w rejestrze systemowym (`HKLM\Software\Classes`)

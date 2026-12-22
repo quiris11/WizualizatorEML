@@ -11,7 +11,7 @@ const app = {
     document: { getElementById: element, body: element() },
     window: { addEventListener() {}, location: { hash: '' } },
     DOMPurify: { sanitize: x => x },
-    TextDecoder, TextEncoder, atob, btoa, URLSearchParams, console, setTimeout, clearTimeout
+    TextDecoder, TextEncoder, atob, btoa, URLSearchParams, console, setTimeout, clearTimeout, navigator: { platform: "" }
 };
 vm.createContext(app);
 vm.runInContext(script, app);
@@ -192,4 +192,27 @@ test('MSG: data wysłania, a nie utworzenia', () =>
 test('MSG: 200 załączników', () => {
     const many = {}; for (let i = 0; i < 200; i++) many[ATT(i)] = { [K('3707')]: u('z' + i), [K('3701', '0102')]: Buffer.from('A') };
     assert.equal(msg(many).attachments.length, 200);
+});
+
+/* ── Funkcje podglądu ── */
+test('adresy stron w tekście: bez kropki i nawiasu na końcu', () => {
+    const links = t => Array.from(app.splitLinks(t)).filter(p => p.href).map(p => p.href);
+    assert.deepEqual(links('Zobacz https://example.pl/a, (www.example.pl) i https://example.pl/x_(y).'),
+        ['https://example.pl/a', 'https://www.example.pl', 'https://example.pl/x_(y)']);
+    const text = 'a https://example.pl. b';
+    assert.equal(Array.from(app.splitLinks(text)).map(p => p.text).join(''), text);
+});
+test('nazwy odbiorców, także z przecinkiem w cudzysłowie i po średniku', () => {
+    assert.deepEqual(Array.from(app.recipientNames('Jan <jan@example.pl>, "Nowak, Ola" <ola@example.pl>; <x@example.pl>, y@example.pl')),
+        ['Jan', 'Nowak, Ola', 'x@example.pl', 'y@example.pl']);
+});
+test('odmiana liczby załączników', () => {
+    assert.deepEqual([1, 3, 5, 12, 22].map(app.countLabel),
+        ['1 załącznik', '3 załączniki', '5 załączników', '12 załączników', '22 załączniki']);
+});
+test('plik .zip ze wszystkimi załącznikami', () => {
+    const zip = Buffer.from(app.buildZip([{ name: 'żółw.txt', bytes: new Uint8Array(Buffer.from('ABC')) }, { name: 'żółw.txt', bytes: new Uint8Array(Buffer.from('DEF')) }]));
+    assert.equal(zip.readUInt32LE(0), 0x04034b50); assert.equal(zip.readUInt32LE(14), 0xA3830348);   // CRC-32 z „ABC”
+    assert.equal(zip.readUInt16LE(zip.length - 12), 2);
+    assert.ok(zip.includes(Buffer.from('żółw (2).txt')));
 });

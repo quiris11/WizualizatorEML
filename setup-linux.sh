@@ -13,6 +13,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")"
 
 SCRIPT_SRC="./eml-gmail.sh"
 TEMPLATE_SRC="./EML-Gmail.html"
+ICON_SRC="./icons/icon.svg"
 
 BIN_DEST="/usr/local/bin/eml-gmail"
 TEMPLATE_DEST="/usr/local/share/eml-gmail/index.html"
@@ -62,6 +63,16 @@ sudo cp "$TEMPLATE_SRC" "$TEMPLATE_DEST"
 sudo chmod 644 "$TEMPLATE_DEST"
 echo "  ✔ Szablon zainstalowany"
 
+# ── Ikona ──
+ICON_NAME="internet-mail"   # zapasowa, z motywu systemu
+if [[ -f "$ICON_SRC" ]]; then
+    ICON_DIR="$HOME/.local/share/icons/hicolor/scalable/apps"
+    mkdir -p "$ICON_DIR"
+    cp "$ICON_SRC" "$ICON_DIR/eml-gmail.svg"
+    ICON_NAME="eml-gmail"
+    echo "  ✔ Ikona zainstalowana"
+fi
+
 # ── Tworzenie pliku .desktop ──
 echo "▶ Tworzenie pliku .desktop → $DESKTOP_FILE"
 mkdir -p "$DESKTOP_DIR"
@@ -73,7 +84,7 @@ Name=Wizualizator EML
 GenericName=Podgląd wiadomości EML
 Comment=Otwiera plik .eml jako lokalny podgląd HTML
 Exec=$BIN_DEST %f
-Icon=internet-mail
+Icon=$ICON_NAME
 Terminal=false
 MimeType=message/rfc822;application/vnd.ms-outlook;
 Categories=Network;Email;

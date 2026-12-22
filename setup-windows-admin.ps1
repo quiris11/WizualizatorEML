@@ -33,7 +33,10 @@ $ASSOC_XML         = "$INSTALL_DIR\default-associations.xml"
 $CAPS_KEY          = "Software\eml-gmail\Capabilities"
 $POLICY_KEY        = "HKLM:\Software\Policies\Microsoft\Windows\System"
 $POLICY_NAME       = "DefaultAssociationsConfiguration"
-$iconPath          = "$env:SystemRoot\System32\shell32.dll,70"
+$LAUNCH_EXE        = "$INSTALL_DIR\WizualizatorEML.exe"
+$ICON_SRC          = "$PSScriptRoot\icons\icon.ico"
+$ICON_DST          = "$INSTALL_DIR\icon.ico"
+$iconPath          = "$env:SystemRoot\System32\shell32.dll,70"   # zapasowa, gdy brak icon.ico
 
 # -- Sprawdzenie plikow zrodlowych --
 if (-not (Test-Path $SCRIPT_SRC))   { Write-Error "Blad: brak $SCRIPT_SRC";   exit 1 }
@@ -54,6 +57,14 @@ if (Test-Path $UNINSTALLER_SRC) {
     Write-Warning "  UWAGA: brak $UNINSTALLER_SRC - dezinstalator nie zostal skopiowany"
 }
 
+if (Test-Path $ICON_SRC) {
+    Copy-Item $ICON_SRC $ICON_DST -Force
+    Write-Host "  OK Ikona zainstalowana"
+} else {
+    Write-Warning "  UWAGA: brak $ICON_SRC - zostanie ikona systemowa"
+}
+if (Test-Path $ICON_DST) { $iconPath = $ICON_DST }
+
 # Zdejmij znacznik "pobrane z internetu", ktory moze blokowac uruchamianie
 Get-ChildItem -LiteralPath $INSTALL_DIR -File | Unblock-File
 
@@ -69,6 +80,65 @@ $psExe = (Get-Command powershell.exe).Source
 $batContent = "@echo off`r`n`"$psExe`" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File `"$SCRIPT_DST`" %*`r`n"
 [System.IO.File]::WriteAllText($BAT_DST, $batContent, [System.Text.Encoding]::ASCII)
 Write-Host "  OK Wrapper eml-gmail.bat zainstalowany"
+
+# -- Program startowy bez okna (po dwukliku powershell.exe pokazuje na chwile czarne okno) --
+# Budowany na miejscu kompilatorem wbudowanym w Windows. Gdy sie nie uda, zostaje powershell.exe.
+$launcherSrc = @'
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Windows.Forms;
+
+[assembly: AssemblyTitle("Wizualizator EML")]
+[assembly: AssemblyProduct("Wizualizator EML")]
+[assembly: AssemblyVersion("1.2.0.0")]
+
+static class Launcher {
+    [DllImport("user32.dll")]
+    static extern bool AllowSetForegroundWindow(int processId);
+
+    [STAThread]
+    static void Main(string[] args) {
+        if (args.Length == 0) {
+            MessageBox.Show("Otw\u00F3rz plik .eml lub .msg dwuklikiem.", "Wizualizator EML");
+            return;
+        }
+        try {
+            string shell  = Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe");
+            string script = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "eml-gmail.ps1");
+            ProcessStartInfo info = new ProcessStartInfo(shell,
+                "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"" + script + "\" \"" + args[0] + "\"");
+            info.UseShellExecute = false;
+            info.CreateNoWindow  = true;
+            AllowSetForegroundWindow(-1);   // przegladarka ma sie otworzyc na wierzchu
+            Process.Start(info);
+        } catch (Exception e) {
+            MessageBox.Show("Nie uda\u0142o si\u0119 uruchomi\u0107 programu:\n" + e.Message, "Wizualizator EML");
+        }
+    }
+}
+'@
+$launcherReady = $false
+try {
+    $tmpExe  = "$INSTALL_DIR\WizualizatorEML-nowy.exe"
+    $options = New-Object System.CodeDom.Compiler.CompilerParameters
+    $options.GenerateExecutable = $true
+    $options.OutputAssembly     = $tmpExe
+    $options.CompilerOptions    = "/target:winexe /optimize"
+    if (Test-Path $ICON_DST) { $options.CompilerOptions += " /win32icon:`"$ICON_DST`"" }
+    [void]$options.ReferencedAssemblies.Add("System.dll")
+    [void]$options.ReferencedAssemblies.Add("System.Windows.Forms.dll")
+    $result = (New-Object Microsoft.CSharp.CSharpCodeProvider).CompileAssemblyFromSource($options, $launcherSrc)
+    if ($result.Errors.HasErrors) { throw [string]$result.Errors[0] }
+    Move-Item -LiteralPath $tmpExe -Destination $LAUNCH_EXE -Force
+    $launcherReady = $true
+    Write-Host "  OK Program startowy bez okna zbudowany"
+} catch {
+    Write-Warning "  Nie zbudowano programu startowego: $($_.Exception.Message)"
+    Write-Warning "  Podglad zadziala, ale po dwukliku mignie czarne okno"
+}
 
 # -- Dodanie do PATH systemowego (HKLM) --
 # Odczyt bez rozwijania zmiennych, zeby nie zniszczyc wpisow typu %SystemRoot%
@@ -87,6 +157,7 @@ $envKey.Close()
 # -- Rejestracja skojarzenia w HKLM --
 Write-Host "Rejestracja skojarzen w HKLM..."
 $openCmd = "`"$psExe`" -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$SCRIPT_DST`" `"%1`""
+if ($launcherReady) { $openCmd = "`"$LAUNCH_EXE`" `"%1`"" }
 $regBase = "HKLM:\Software\Classes"
 
 foreach ($ext in @(".eml", ".msg")) {
@@ -148,7 +219,7 @@ Write-Host "Rejestracja w Dodaj/Usun Programy..."
 $arpKey = "HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\WizualizatorEML"
 Confirm-RegKey $arpKey
 Set-ItemProperty -Path $arpKey -Name "DisplayName"          -Value "Wizualizator EML"
-Set-ItemProperty -Path $arpKey -Name "DisplayVersion"       -Value "1.1"
+Set-ItemProperty -Path $arpKey -Name "DisplayVersion"       -Value "1.2"
 Set-ItemProperty -Path $arpKey -Name "Publisher"            -Value "eml-gmail"
 Set-ItemProperty -Path $arpKey -Name "InstallDate"          -Value (Get-Date -Format "yyyyMMdd")
 Set-ItemProperty -Path $arpKey -Name "InstallLocation"      -Value $INSTALL_DIR

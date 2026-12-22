@@ -14,6 +14,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")"
 
 SCRIPT_SRC="./eml-gmail.sh"
 TEMPLATE_SRC="./EML-Gmail.html"
+ICON_SRC="./icons/icon.icns"
 
 APP_NAME="Wizualizator EML"
 APP_DIR="/Applications/${APP_NAME}.app"
@@ -125,6 +126,19 @@ with open(plist_path, "wb") as f:
     plistlib.dump(plist, f)
 print("  ✔ Info.plist zaktualizowany")
 PYEOF
+
+# ── Ikona ──
+if [[ -f "$ICON_SRC" ]]; then
+    # Assets.car zawiera domyślną ikonę AppleScriptu, która miałaby pierwszeństwo
+    rm -f "$APP_DIR/Contents/Resources/Assets.car" "$APP_DIR/Contents/Resources/droplet.icns"
+    cp "$ICON_SRC" "$APP_DIR/Contents/Resources/icon.icns"
+    plutil -replace CFBundleIconFile -string icon "$APP_DIR/Contents/Info.plist"
+    plutil -remove CFBundleIconName "$APP_DIR/Contents/Info.plist" 2>/dev/null || true
+    touch "$APP_DIR"
+    echo "  ✔ Ikona zainstalowana"
+else
+    echo "  ⚠  Brak $ICON_SRC — zostaje ikona domyślna"
+fi
 
 # ── Usuń quarantine (Gatekeeper) ──
 xattr -cr "$APP_DIR" 2>/dev/null && echo "  ✔ Usunięto atrybut kwarantanny" || true

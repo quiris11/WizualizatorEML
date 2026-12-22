@@ -20,25 +20,19 @@
     <title>Podgląd EML</title>
     <style>
         :root {
-            --bg:       #f0f2f5;
+            --bg:       #eceef2;
             --panel:    #ffffff;
-            --ink:      #111827;
-            --muted:    #4b5563;
-            --subtle:   #6b7280;
-            --accent:   #1d4ed8;
-            --accent-h: #1e40af;
-            --accent-lt:#eff6ff;
-            --border:   #d1d5db;
-            --border-lt:#e5e7eb;
-            --ok:       #15803d;
-            --ok-bg:    #f0fdf4;
-            --ok-border:#bbf7d0;
-            --err:      #b91c1c;
-            --err-bg:   #fef2f2;
-            --err-border:#fecaca;
-            --label-bg: #f9fafb;
+            --ink:      #23252e;
+            --muted:    #4b4f5b;
+            --subtle:   #686d7a;
+            --main:     #3a3d48;
+            --main-h:   #23252e;
+            --red:      #c81c22;
+            --soft:     #f5f6f8;
+            --border:   #cfd2da;
+            --border-lt:#e4e6eb;
+            --focus:    #7c93c9;
             --radius:   10px;
-            --radius-lg:14px;
         }
 
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -53,239 +47,132 @@
             line-height: 1.5;
             -webkit-font-smoothing: antialiased;
         }
-
-        .wrap {
-            max-width: 900px;
-            margin: 36px auto;
-            padding: 0 20px 56px;
-        }
-
-        /* ── Card ── */
+        .wrap { max-width: 940px; margin: 24px auto; padding: 0 20px 40px; }
         .card {
             background: var(--panel);
             border: 1px solid var(--border);
-            border-radius: var(--radius-lg);
-            box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 4px 16px rgba(0,0,0,.05);
-            overflow: hidden;
-        }
-
-        /* ── Header ── */
-        .head {
-            padding: 20px 28px;
-            border-bottom: 1px solid var(--border-lt);
-            background: var(--panel);
-        }
-        h1 {
-            font-size: 1.2rem;
-            font-weight: 600;
-            letter-spacing: -0.2px;
-            color: var(--ink);
-            margin: 0 0 3px;
-        }
-        .sub {
-            margin: 0;
-            color: var(--muted);
-            font-size: 0.875rem;
-        }
-
-        /* ── Body ── */
-        .body { padding: 24px 28px; display: grid; gap: 16px; }
-
-        /* ── Drop zone ── */
-        .drop-zone {
-            border: 2px dashed var(--border);
+            border-top: 3px solid var(--red);
             border-radius: var(--radius);
-            padding: 36px 24px;
-            text-align: center;
-            cursor: pointer;
-            transition: border-color 0.18s, background 0.18s;
-            background: var(--label-bg);
-        }
-        .drop-zone:hover, .drop-zone.dragover {
-            border-color: var(--accent);
-            background: var(--accent-lt);
-        }
-        .drop-zone-icon { font-size: 28px; margin-bottom: 10px; line-height: 1; }
-        .drop-zone-text {
-            color: var(--ink);
-            font-size: 0.9rem;
-            font-weight: 500;
-            margin-bottom: 3px;
-        }
-        .drop-zone-subtext {
-            color: var(--subtle);
-            font-size: 0.82rem;
-            margin-bottom: 14px;
+            box-shadow: 0 1px 3px rgba(0,0,0,.07), 0 4px 16px rgba(0,0,0,.05);
         }
         #fileInput { display: none; }
 
-        /* ── Buttons — base ── */
-        button {
-            border: 1px solid var(--accent-h);
-            background: var(--accent);
-            color: #fff;
-            border-radius: 8px;
-            padding: 9px 18px;
-            font-weight: 500;
-            cursor: pointer;
-            font-family: inherit;
-            font-size: 0.875rem;
-            line-height: 1.4;
-            transition: background 0.15s, border-color 0.15s;
-        }
-        button:hover { background: var(--accent-h); border-color: var(--accent-h); }
-        button:focus-visible {
-            outline: 3px solid #93c5fd;
-            outline-offset: 2px;
-        }
-        button:disabled { opacity: 0.45; cursor: not-allowed; }
+        /* Dwa stany strony: przed wczytaniem pliku i z otwartą wiadomością */
+        .when-message { display: none; }
+        .has-message .when-message { display: block; }
+        .has-message .when-empty { display: none; }
 
-        /* ── Small action buttons ── */
-        .btn-action {
-            padding: 6px 14px;
-            font-size: 0.82rem;
-            border-radius: 7px;
-            flex: 0 0 auto;
-        }
-        .btn-action.btn-copy {
-            background: var(--ok);
-            border-color: #166534;
-        }
-        .btn-action.btn-copy:hover { background: #166534; }
-        .btn-action.btn-secondary {
+        /* ── Przyciski ── */
+        button, .help-btn {
+            border: 1px solid var(--border);
             background: #fff;
-            color: var(--accent);
-            border-color: var(--accent);
+            color: var(--ink);
+            border-radius: 7px;
+            padding: 6px 13px;
+            font-family: inherit;
+            font-size: 0.845rem;
+            font-weight: 500;
+            line-height: 1.4;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: background 0.14s, border-color 0.14s;
         }
-        .btn-action.btn-secondary:hover { background: var(--accent-lt); }
-        .btn-action.btn-muted {
-            background: #6b7280;
-            border-color: #4b5563;
-        }
-        .btn-row {
+        button:hover, .help-btn:hover { background: var(--soft); border-color: #9a9fac; }
+        button.primary { background: var(--main); border-color: var(--main-h); color: #fff; }
+        button.primary:hover { background: var(--main-h); }
+        button:focus-visible, summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+        /* ── Pasek na górze (zostaje na ekranie przy przewijaniu) ── */
+        .toolbar {
+            position: sticky;
+            top: 0;
+            z-index: 20;
             display: flex;
             flex-wrap: wrap;
-            gap: 8px;
-            align-items: center;
-        }
-
-        /* ── Toast ── */
-        .status {
-            position: fixed;
-            bottom: 28px;
-            left: 50%;
-            transform: translateX(-50%) translateY(12px);
-            z-index: 100;
-            display: flex;
-            align-items: center;
-            gap: 9px;
-            padding: 10px 18px;
-            border-radius: 999px;
-            font-size: 0.855rem;
-            font-weight: 500;
-            white-space: nowrap;
-            max-width: calc(100vw - 40px);
-            overflow: hidden;
-            text-overflow: ellipsis;
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            box-shadow: 0 4px 20px rgba(0,0,0,.13), 0 1px 4px rgba(0,0,0,.08);
-            border: 1px solid transparent;
-            pointer-events: none;
-            opacity: 0;
-            transition: opacity 0.22s ease, transform 0.22s ease;
-        }
-        .status.visible {
-            opacity: 1;
-            transform: translateX(-50%) translateY(0);
-            pointer-events: auto;
-        }
-        .status.success {
-            background: rgba(240, 253, 244, 0.92);
-            border-color: var(--ok-border);
-            color: var(--ok);
-        }
-        .status.error {
-            background: rgba(254, 242, 242, 0.92);
-            border-color: var(--err-border);
-            color: var(--err);
-        }
-        .status-dot {
-            width: 7px;
-            height: 7px;
-            border-radius: 50%;
-            flex-shrink: 0;
-        }
-        .status.success .status-dot { background: var(--ok); }
-        .status.error   .status-dot { background: var(--err); }
-
-        /* ── Metadata table ── */
-        .preview {
-            display: none;
-            border: 1px solid var(--border);
-            border-radius: var(--radius);
-            overflow: hidden;
-        }
-        .preview-row {
-            display: grid;
-            grid-template-columns: 76px 1fr;
-            border-bottom: 1px solid var(--border-lt);
-        }
-        .preview-row:last-child { border-bottom: 0; }
-        .preview-label {
-            font-size: 0.7rem;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            font-weight: 600;
-            color: var(--subtle);
-            padding: 9px 12px;
-            background: var(--label-bg);
-            border-right: 1px solid var(--border-lt);
-            display: flex;
-            align-items: center;
-        }
-        .preview-value {
-            padding: 8px 12px;
-            font-size: 0.875rem;
-            color: var(--ink);
-            word-break: break-word;
-        }
-
-        /* ── Body viewer ── */
-        .body-viewer {
-            display: none;
-            border: 1px solid var(--border);
-            border-radius: var(--radius);
-            overflow: hidden;
-        }
-        .body-viewer-head {
-            padding: 8px 14px;
-            background: var(--label-bg);
-            border-bottom: 1px solid var(--border-lt);
-            font-size: 0.72rem;
-            font-weight: 600;
-            color: var(--subtle);
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            display: flex;
             align-items: center;
             gap: 8px;
+            padding: 10px 24px;
+            background: var(--panel);
+            border-bottom: 1px solid var(--border-lt);
+            border-radius: var(--radius) var(--radius) 0 0;
         }
-        .email-shadow-host {
-            display: block;
-            padding: 0;
-            overflow: visible;
-        }
-        #bodyViewerContent pre {
-            padding: 16px;
-            white-space: pre-wrap;
-            font-family: ui-monospace, "SF Mono", "Cascadia Code", "Consolas",
-                         "Liberation Mono", monospace;
+        .toolbar .when-message { display: none; }
+        .has-message .toolbar .when-message { display: inline-block; }
+        .toolbar h1 { font-size: 1.05rem; font-weight: 600; }
+        .spacer { flex: 1; }
+
+        /* ── Pomoc ── */
+        .help-details { position: relative; }
+        .help-btn { list-style: none; display: block; user-select: none; }
+        .help-btn::-webkit-details-marker { display: none; }
+        .help-panel {
+            position: absolute;
+            right: 0;
+            top: calc(100% + 6px);
+            width: min(370px, calc(100vw - 60px));
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            box-shadow: 0 6px 20px rgba(0,0,0,.14);
+            padding: 14px 18px;
             font-size: 0.845rem;
-            color: var(--ink);
-            line-height: 1.65;
-            margin: 0;
+            line-height: 1.6;
         }
+        .help-panel ul { padding-left: 18px; }
+        .help-panel li { margin-bottom: 5px; }
+
+        /* ── Wybór pliku ── */
+        .drop-zone {
+            margin: 24px;
+            border: 2px dashed var(--border);
+            border-radius: var(--radius);
+            padding: 44px 24px;
+            text-align: center;
+            cursor: pointer;
+            background: var(--soft);
+        }
+        .drop-zone:hover { border-color: var(--main); }
+        .drop-zone p { font-weight: 500; margin-bottom: 14px; }
+        .drop-overlay {
+            display: none;
+            position: fixed;
+            inset: 14px;
+            z-index: 200;
+            align-items: center;
+            justify-content: center;
+            border: 3px dashed var(--red);
+            border-radius: 16px;
+            background: rgba(255,255,255,.92);
+            font-size: 1.2rem;
+            font-weight: 600;
+            pointer-events: none;
+        }
+        .drop-overlay.visible { display: flex; }
+
+        /* ── Nagłówek wiadomości ── */
+        .msg { padding: 20px 24px 24px; }
+        #backBtn { margin-bottom: 14px; }
+        #previewSubject { font-size: 1.4rem; font-weight: 650; line-height: 1.3; overflow-wrap: anywhere; }
+        .meta { margin-top: 10px; font-size: 0.9rem; color: var(--muted); overflow-wrap: anywhere; }
+        .meta-line { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 20px; }
+        #previewFrom { color: var(--ink); font-weight: 500; }
+        #previewDate { color: var(--subtle); }
+        .recipients { flex: 1 1 260px; min-width: 0; }
+        .recipients summary { cursor: pointer; }
+        .recipients summary:hover { color: var(--ink); }
+        .recipients dl {
+            display: grid;
+            grid-template-columns: auto 1fr;
+            gap: 3px 10px;
+            margin: 6px 0 2px;
+            padding: 9px 12px;
+            background: var(--soft);
+            border-radius: 7px;
+            font-size: 0.845rem;
+        }
+        .recipients dt { color: var(--subtle); }
+        .recipients dd { color: var(--ink); }
+        .att-link { align-self: flex-start; padding: 2px 11px; border-radius: 999px; }
 
         /* ── Ostrzeżenia o niepełnym podglądzie ── */
         .warnings {
@@ -295,172 +182,113 @@
             color: #78350f;
             border-radius: var(--radius);
             padding: 10px 14px;
-            margin-bottom: 14px;
-            font-size: 0.82rem;
-            line-height: 1.6;
-        }
-
-        /* ── Attachments ── */
-        .att-section {
-            display: none;
-            border: 1px solid var(--border);
-            border-radius: var(--radius);
-            overflow: hidden;
-        }
-        .att-head {
-            padding: 8px 14px;
-            background: var(--label-bg);
-            border-bottom: 1px solid var(--border-lt);
-            font-size: 0.72rem;
-            font-weight: 600;
-            color: var(--subtle);
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-        }
-        .att-table {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 0.875rem;
-        }
-        .att-table td {
-            padding: 9px 12px;
-            border-bottom: 1px solid var(--border-lt);
-            vertical-align: middle;
-        }
-        .att-table tr:last-child td { border-bottom: 0; }
-        .att-table tr:hover td { background: var(--label-bg); }
-        .att-icon { font-size: 1.15rem; }
-        .att-name { font-weight: 500; color: var(--ink); }
-        .att-meta { font-size: 0.77rem; color: var(--subtle); margin-top: 1px; }
-
-        .pill {
-            display: inline-block;
-            border: 1px solid var(--border);
-            background: var(--label-bg);
-            color: var(--muted);
-            border-radius: 999px;
-            padding: 1px 8px;
-            font-size: 0.69rem;
-            font-weight: 600;
-            letter-spacing: 0.3px;
-            text-transform: uppercase;
-        }
-        .btn-dl {
-            border: 1px solid var(--border);
-            background: #fff;
-            color: var(--ink);
-            border-radius: 7px;
-            padding: 5px 12px;
-            font-size: 0.78rem;
-            font-weight: 500;
-            cursor: pointer;
-            font-family: inherit;
-            white-space: nowrap;
-            transition: background 0.14s, border-color 0.14s;
-        }
-        .btn-dl:hover { background: var(--label-bg); border-color: #9ca3af; }
-        .btn-dl:focus-visible {
-            outline: 3px solid #93c5fd;
-            outline-offset: 2px;
-        }
-
-        /* ── Footer ── */
-        .footer {
-            padding: 16px 28px 20px;
-            color: var(--muted);
-            font-size: 0.82rem;
-            border-top: 1px solid var(--border-lt);
-            background: var(--label-bg);
-            line-height: 1.75;
-        }
-        .footer strong { color: var(--ink); font-weight: 600; }
-
-        /* ── Header layout ── */
-        .head-row {
-            display: flex;
-            align-items: flex-start;
-            justify-content: space-between;
-            gap: 16px;
-            flex-wrap: wrap;
-        }
-
-        /* ── Collapsible help ── */
-        .help-details { position: relative; }
-        .help-btn {
-            list-style: none;
-            cursor: pointer;
-            font-size: 0.82rem;
-            font-weight: 500;
-            color: var(--accent);
-            border: 1px solid var(--border);
-            border-radius: 7px;
-            padding: 6px 12px;
-            background: var(--label-bg);
-            user-select: none;
-            white-space: nowrap;
-            transition: background 0.14s, border-color 0.14s;
-            display: flex;
-            align-items: center;
-            gap: 5px;
-        }
-        .help-btn::-webkit-details-marker { display: none; }
-        .help-btn::before {
-            content: "?";
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 15px;
-            height: 15px;
-            border-radius: 50%;
-            background: var(--accent);
-            color: #fff;
-            font-size: 0.7rem;
-            font-weight: 700;
-            flex-shrink: 0;
-        }
-        .help-details[open] .help-btn {
-            background: var(--accent-lt);
-            border-color: #93c5fd;
-        }
-        .help-btn:hover { background: var(--accent-lt); border-color: #93c5fd; }
-        .help-panel {
-            position: absolute;
-            right: 0;
-            top: calc(100% + 6px);
-            width: 360px;
-            background: var(--panel);
-            border: 1px solid var(--border);
-            border-radius: var(--radius);
-            box-shadow: 0 4px 16px rgba(0,0,0,.1);
-            padding: 16px 18px;
-            z-index: 10;
+            margin-top: 14px;
             font-size: 0.845rem;
-            color: var(--ink);
             line-height: 1.6;
         }
-        .help-panel ol {
-            padding-left: 18px;
-            margin: 0 0 10px;
-        }
-        .help-panel li { margin-bottom: 5px; }
-        .help-tip {
-            margin: 0;
-            color: var(--muted);
-            font-size: 0.8rem;
+
+        /* ── Treść ── */
+        #bodyViewerContent {
+            margin-top: 16px;
+            padding-top: 18px;
             border-top: 1px solid var(--border-lt);
-            padding-top: 9px;
+            overflow-x: auto;
+        }
+        .plain { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 80ch; line-height: 1.6; }
+        /* Tekst z kolumnami wyrównanymi spacjami rozjechałby się w zwykłej czcionce */
+        .plain.columns {
+            max-width: none;
+            font-family: ui-monospace, "SF Mono", "Cascadia Code", Consolas, "Liberation Mono", monospace;
+            font-size: 0.86rem;
         }
 
-        /* ── Footer (removed, keep rule minimal) ── */
-        .footer { display: none; }
+        /* ── Załączniki ── */
+        .att-section { display: none; margin-top: 24px; scroll-margin-top: 70px; }
+        .att-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 32px; margin-bottom: 8px; }
+        .att-head h2 { font-size: 0.95rem; font-weight: 600; }
+        .att-list { list-style: none; border: 1px solid var(--border-lt); border-radius: var(--radius); }
+        .att-list li { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-bottom: 1px solid var(--border-lt); }
+        .att-list li:last-child { border-bottom: 0; }
+        .att-type {
+            flex: 0 0 44px;
+            padding: 6px 0;
+            border-radius: 6px;
+            background: #686d7a;
+            color: #fff;
+            font-size: 0.66rem;
+            font-weight: 700;
+            text-align: center;
+        }
+        .att-type.pdf   { background: #b91c1c; }
+        .att-type.doc   { background: #1d4ed8; }
+        .att-type.sheet { background: #15803d; }
+        .att-type.image { background: #7e3aa8; }
+        .att-type.mail  { background: #3a3d48; }
+        .att-info { flex: 1; min-width: 0; }
+        .att-name { font-size: 0.9rem; font-weight: 500; overflow-wrap: anywhere; }
+        .att-meta { font-size: 0.79rem; color: var(--subtle); }
+        .att-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+
+        /* ── Podgląd zdjęcia ── */
+        #imgDialog {
+            margin: auto;
+            max-width: 94vw;
+            max-height: 94vh;
+            border: 0;
+            border-radius: var(--radius);
+            padding: 14px;
+        }
+        #imgDialog::backdrop { background: rgba(20,21,28,.72); }
+        #imgDialog img { display: block; max-width: 100%; max-height: calc(94vh - 90px); margin: 0 auto; }
+        .img-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+        #imgName { flex: 1; font-weight: 500; overflow-wrap: anywhere; }
+
+        /* ── Komunikat na dole ── */
+        .status {
+            position: fixed;
+            bottom: 26px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 100;
+            max-width: calc(100vw - 40px);
+            padding: 10px 18px;
+            border-radius: 9px;
+            font-size: 0.88rem;
+            font-weight: 500;
+            color: #fff;
+            background: var(--main-h);
+            box-shadow: 0 4px 20px rgba(0,0,0,.2);
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.2s, visibility 0.2s;
+        }
+        .status.visible { opacity: 1; visibility: visible; cursor: pointer; }
+        .status.error { background: #b91c1c; }
 
         @media (max-width: 600px) {
-            .help-panel { width: calc(100vw - 40px); right: auto; left: 0; }
-            .wrap { margin: 16px auto; }
-            .head, .body { padding-left: 16px; padding-right: 16px; }
-            h1 { font-size: 1.05rem; }
-            .preview-row { grid-template-columns: 54px 1fr; }
-            .head-row { flex-direction: column; align-items: flex-start; }
+            .wrap { margin: 0 auto; padding: 0; }
+            .card { border-left: 0; border-right: 0; border-radius: 0; }
+            .toolbar { padding: 8px 14px; gap: 6px; border-radius: 0; }
+            .toolbar button, .help-btn { padding: 5px 10px; font-size: 0.8rem; }
+            .msg { padding: 16px 14px 20px; }
+            .drop-zone { margin: 14px; }
+            #previewSubject { font-size: 1.2rem; }
+            .att-list li { flex-wrap: wrap; }
+        }
+
+        /* ── Wydruk: sama wiadomość ── */
+        @media print {
+            body { background: #fff; font-size: 11pt; }
+            .toolbar, .status, .drop-overlay, #backBtn, .att-link, .att-actions, #attAllBtn { display: none !important; }
+            .wrap { max-width: none; margin: 0; padding: 0; }
+            .card { border: 0; box-shadow: none; }
+            .msg { padding: 0; }
+            .recipients summary { display: none; }
+            .recipients dl { background: none; padding: 0; margin: 0; }
+            #bodyViewerContent { overflow: visible; }
+            .plain { max-width: none; }
+            .att-list li { break-inside: avoid; }
+            .att-type { background: none !important; color: #000; border: 1px solid #999; }
         }
     </style>
 </head>
@@ -468,119 +296,106 @@
 <div class="wrap">
   <div class="card">
 
-    <div class="head">
-      <div class="head-row">
-        <div>
-          <h1>Wizualizator EML</h1>
-          <p class="sub">Podgląd i odpowiedź na wiadomości .eml oraz .msg.</p>
+    <div class="toolbar">
+      <h1 class="when-empty">Wizualizator EML</h1>
+      <button class="primary when-message" id="replyBtn" title="Kopiuje cytat i otwiera nową wiadomość w Gmailu — zostaje wkleić (Ctrl+V)">Odpowiedz w Gmail</button>
+      <button class="when-message" id="copyBodyBtn" title="Kopiuje treść wiadomości jako cytat, bez otwierania Gmaila">Kopiuj cytat</button>
+      <button class="when-message" id="printBtn">Drukuj</button>
+      <span class="spacer"></span>
+      <button class="when-message" id="openOtherBtn" title="Możesz też upuścić plik w dowolnym miejscu strony">Otwórz inny</button>
+      <details class="help-details">
+        <summary class="help-btn">Pomoc</summary>
+        <div class="help-panel">
+          <ul>
+            <li><strong>Odpowiedz w Gmail</strong> — kopiuje cytat i otwiera nową wiadomość z adresatem i tematem. Kliknij w pole treści i wklej cytat (Ctrl+V, na Macu Cmd+V).</li>
+            <li><strong>Kopiuj cytat</strong> — sam cytat, np. do wklejenia w innym programie.</li>
+            <li><strong>Inna wiadomość</strong> — kliknij „Otwórz inny” albo upuść plik .eml lub .msg w dowolnym miejscu strony.</li>
+            <li><strong>Pełne adresy odbiorców</strong> — kliknij wiersz „Do”.</li>
+            <li>Załączników nie ma w cytacie — pobierz je i dodaj w Gmailu osobno.</li>
+          </ul>
         </div>
-        <details class="help-details">
-          <summary class="help-btn">Jak używać?</summary>
-          <div class="help-panel">
-            <ol>
-              <li>Wybierz lub przeciągnij plik .eml / .msg — treść i załączniki pojawią się automatycznie.</li>
-              <li>Kliknij <strong>Skopiuj cytowanie</strong> — kopiuje oryginalną wiadomość z formatowaniem HTML (jeśli dostępne).</li>
-              <li>Kliknij <strong>Odpowiedź w Gmail</strong> — otwiera nową wiadomość z uzupełnionym adresatem i tematem (Re:&nbsp;…).</li>
-              <li>Wklej skopiowaną treść (Ctrl+V) w pole wiadomości w Gmail, napisz odpowiedź i wyślij.</li>
-            </ol>
-            <p class="help-tip">Wiadomości multipart zachowują formatowanie (pogrubienia, kursywy, linki) przy wklejaniu w Gmail.</p>
-          </div>
-        </details>
-      </div>
+      </details>
     </div>
 
-    <div class="body">
+    <div class="drop-zone when-empty" id="dropZone">
+      <p>Przeciągnij tutaj plik .eml lub .msg</p>
+      <button class="primary">Wybierz plik</button>
+    </div>
+    <input type="file" id="fileInput" accept=".eml,.msg" />
 
-      <div class="drop-zone" id="dropZone">
-        <div class="drop-zone-icon">📂</div>
-        <div class="drop-zone-text">Przeciągnij plik .eml tutaj</div>
-        <div class="drop-zone-subtext">lub</div>
-        <button onclick="document.getElementById('fileInput').click()">Wybierz plik .eml</button>
+    <div class="msg when-message">
+      <button id="backBtn" style="display:none">← Wróć do poprzedniej wiadomości</button>
+
+      <div id="previewSubject" role="heading" aria-level="1"></div>
+      <div class="meta">
+        <div class="meta-line">
+          <span id="previewFrom"></span>
+          <span id="previewDate"></span>
+        </div>
+        <div class="meta-line">
+          <div class="recipients" id="recipients"></div>
+          <button class="att-link" id="attLink"></button>
+        </div>
       </div>
-      <input type="file" id="fileInput" accept=".eml,.msg" />
 
-      <div id="status" class="status"><span class="status-dot"></span><span id="statusText"></span></div>
-
-      <button id="backBtn" class="btn-dl" style="display:none;margin-bottom:12px">← Wróć do poprzedniej wiadomości</button>
       <div id="warnings" class="warnings"></div>
+      <div id="bodyViewerContent"></div>
 
-      <!-- Metadata -->
-      <div id="preview" class="preview">
-        <div class="preview-row">
-          <div class="preview-label">Od</div>
-          <div class="preview-value" id="previewFrom"></div>
+      <section id="attSection" class="att-section">
+        <div class="att-head">
+          <h2 id="attTitle"></h2>
+          <button id="attAllBtn">Pobierz wszystkie (.zip)</button>
         </div>
-        <div class="preview-row" id="rowDate" style="display:none">
-          <div class="preview-label">Data</div>
-          <div class="preview-value" id="previewDate"></div>
-        </div>
-        <div class="preview-row">
-          <div class="preview-label">Do</div>
-          <div class="preview-value" id="previewTo"></div>
-        </div>
-        <div class="preview-row" id="rowCc" style="display:none">
-          <div class="preview-label">CC</div>
-          <div class="preview-value" id="previewCc"></div>
-        </div>
-        <div class="preview-row" id="rowBcc" style="display:none">
-          <div class="preview-label">BCC</div>
-          <div class="preview-value" id="previewBcc"></div>
-        </div>
-        <div class="preview-row">
-          <div class="preview-label">Temat</div>
-          <div class="preview-value" id="previewSubject"></div>
-        </div>
-      </div>
-
-      <!-- Full body viewer -->
-      <div id="bodyViewer" class="body-viewer">
-        <div class="body-viewer-head">
-          Treść wiadomości &nbsp;<span id="bodyViewerType" class="pill"></span>
-        </div>
-        <div id="bodyViewerContent"></div>
-      </div>
-
-      <!-- Attachments -->
-      <div id="attSection" class="att-section">
-        <div class="att-head">Załączniki</div>
-        <table class="att-table" id="attTable"><tbody id="attBody"></tbody></table>
-      </div>
-
-      <!-- Action buttons (small) -->
-      <div id="actionBtns" class="btn-row" style="display:none">
-        <button class="btn-action btn-copy" id="copyBodyBtn">Skopiuj cytowaną treść</button>
-        <button class="btn-action btn-secondary" id="openGmailBtn">Odpowiedź w Gmail</button>
-      </div>
-
-    </div><!-- /body -->
-
+        <ul class="att-list" id="attList"></ul>
+      </section>
+    </div>
 
   </div>
 </div>
 
+<div id="dropOverlay" class="drop-overlay">Upuść plik, aby go otworzyć</div>
+<div id="status" class="status" role="status"></div>
+
+<dialog id="imgDialog">
+  <div class="img-bar">
+    <span id="imgName"></span>
+    <button id="imgDownloadBtn">Pobierz</button>
+    <button id="imgCloseBtn">Zamknij</button>
+  </div>
+  <img id="imgView" alt="">
+</dialog>
+
 <script>
-const dropZone = document.getElementById('dropZone');
-const fileInput = document.getElementById('fileInput');
-const preview   = document.getElementById('preview');
-const status    = document.getElementById('status');
-let currentGmailUrl  = '';
+const $ = id => document.getElementById(id);
+const fileInput = $('fileInput');
 let currentParsedData = null;
 let currentAttachments = [];
 
-['dragenter','dragover','dragleave','drop'].forEach(ev => {
-    dropZone.addEventListener(ev, e => { e.preventDefault(); e.stopPropagation(); });
-    document.body.addEventListener(ev, e => { e.preventDefault(); e.stopPropagation(); });
+/* ── Wybór pliku: przycisk albo upuszczenie w dowolnym miejscu strony ── */
+const hasFiles = e => !!e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files');
+['dragenter','dragover'].forEach(ev => window.addEventListener(ev, e => {
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    $('dropOverlay').classList.add('visible');
+}));
+window.addEventListener('dragleave', e => { if (!e.relatedTarget) $('dropOverlay').classList.remove('visible'); });
+window.addEventListener('drop', e => {
+    $('dropOverlay').classList.remove('visible');
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    handleFiles(e.dataTransfer.files);
 });
-['dragenter','dragover'].forEach(ev => dropZone.addEventListener(ev, () => dropZone.classList.add('dragover')));
-['dragleave','drop'].forEach(ev => dropZone.addEventListener(ev, () => dropZone.classList.remove('dragover')));
-
-dropZone.addEventListener('drop', e => handleFiles(e.dataTransfer.files));
-fileInput.addEventListener('change', e => handleFiles(e.target.files));
+$('dropZone').addEventListener('click', () => fileInput.click());
+$('openOtherBtn').addEventListener('click', () => fileInput.click());
+fileInput.addEventListener('change', () => {
+    handleFiles(Array.from(fileInput.files));
+    fileInput.value = '';   // inaczej ponowny wybór tego samego pliku nic nie robi
+});
 
 function handleFiles(files) {
     if (!files.length) return;
     const file = files[0];
-    if (!/\.(eml|msg)$/i.test(file.name)) { showStatus('Wybierz plik .eml lub .msg', 'error'); return; }
+    if (!/\.(eml|msg)$/i.test(file.name)) { showStatus('To nie jest plik .eml ani .msg: ' + file.name, 'error'); return; }
     const reader = new FileReader();
     reader.onload = e => {
         try {
@@ -588,9 +403,10 @@ function handleFiles(files) {
             if (files.length > 1) parsed.warnings.unshift(`Wybrano ${files.length} plików, otwarto tylko pierwszy: ${file.name}`);
             viewStack = [];
             renderMessage(parsed);
-            showStatus(parsed.kind === 'MSG' ? 'Plik MSG wczytany.' : 'Plik wczytany. Charset: ' + parsed.charset, 'success');
+            hideStatus();
+            window.scrollTo(0, 0);
         } catch(err) {
-            showStatus('Błąd parsowania pliku: ' + err.message, 'error');
+            showStatus('Nie udało się odczytać pliku: ' + err.message, 'error');
             console.error(err);
         }
     };
@@ -610,68 +426,87 @@ let viewStack = [];
 
 function renderMessage(parsed) {
     currentParsedData = parsed;
-    const setRow = (rowId, valueId, value) => {
-        document.getElementById(valueId).textContent = value || '';
-        document.getElementById(rowId).style.display = value ? '' : 'none';
-    };
-    document.getElementById('previewFrom').textContent    = parsed.from || '(brak nadawcy)';
-    document.getElementById('previewTo').textContent      = parsed.to || '(brak informacji — prawdopodobnie BCC)';
-    document.getElementById('previewSubject').textContent = parsed.subject;
-    setRow('rowDate', 'previewDate', formatPolishDate(parsed.date) || parsed.date);
-    setRow('rowCc',   'previewCc',   parsed.cc);
-    setRow('rowBcc',  'previewBcc',  parsed.bcc);
+    $('previewSubject').textContent = parsed.subject || '(bez tematu)';
+    $('previewFrom').textContent    = parsed.from || '(brak nadawcy)';
+    $('previewDate').textContent    = formatPolishDate(parsed.date).replace(/^Dnia /, '').replace(' o godz. ', ', ') || parsed.date || '';
     document.title = parsed.subject || 'Podgląd ' + parsed.kind;
+    document.body.classList.add('has-message');
+    $('backBtn').style.display = viewStack.length ? '' : 'none';
 
-    preview.style.display = 'block';
-    dropZone.style.display = 'none';
-    fileInput.style.display = 'none';
-    document.getElementById('backBtn').style.display = viewStack.length ? '' : 'none';
-
+    showRecipients(parsed);
     showWarnings(parsed.warnings);
-    showBodyViewer(parsed.htmlBody, parsed.body);
+    showBody(parsed.htmlBody, parsed.body);
     showAttachments(parsed.attachments);
+}
 
-    const copyBtn = document.getElementById('copyBodyBtn');
-    copyBtn.textContent = parsed.replyBodyHtml ? 'Skopiuj cytowanie (z formatowaniem)' : 'Skopiuj cytowanie (tekst)';
-    copyBtn.className   = 'btn-action ' + (parsed.replyBodyHtml ? 'btn-copy' : 'btn-muted');
-    document.getElementById('actionBtns').style.display = 'flex';
-    currentGmailUrl = buildGmailUrl(parsed);
+/* „Jan <jan@x.pl>, "Nowak, Ola" <ola@x.pl>” → [„Jan”, „Nowak, Ola”] */
+function recipientNames(list) {
+    return (list.match(/(?:"[^"]*"|<[^>]*>|[^,;"<])+/g) || []).map(item => {
+        const name = item.replace(/<[^>]*>/g, '').replace(/"/g, '').trim();
+        return name || item.replace(/[<>]/g, '').trim();
+    }).filter(Boolean);
+}
+
+/* Krótko: same nazwy; po kliknięciu pełne adresy */
+function showRecipients(parsed) {
+    const rows = [['Do', parsed.to], ['CC', parsed.cc], ['BCC', parsed.bcc]].filter(r => r[1]);
+    const box = $('recipients');
+    box.textContent = rows.length ? '' : 'Do: (brak informacji — prawdopodobnie BCC)';
+    if (!rows.length) return;
+
+    const short = rows.map(([label, list]) => {
+        const names = recipientNames(list);
+        const extra = names.length - 4;
+        return `${label}: ${extra > 1 ? names.slice(0, 4).join(', ') + ` i jeszcze ${extra}` : names.join(', ')}`;
+    }).join('  ·  ');
+    const details = document.createElement('details');
+    const summary = document.createElement('summary');
+    summary.textContent = short;
+    const dl = document.createElement('dl');
+    rows.forEach(([label, list]) => {
+        dl.appendChild(document.createElement('dt')).textContent = label;
+        dl.appendChild(document.createElement('dd')).textContent = list;
+    });
+    details.append(summary, dl);
+    box.appendChild(details);
 }
 
 function showWarnings(warnings) {
-    const box = document.getElementById('warnings');
+    const box = $('warnings');
     box.innerHTML = '';
     const unique = [...new Set(warnings)];
     box.style.display = unique.length ? 'block' : 'none';
-    unique.forEach(w => {
-        const line = document.createElement('div');
-        line.textContent = '⚠️ ' + w;
-        box.appendChild(line);
-    });
+    unique.forEach(w => { box.appendChild(document.createElement('div')).textContent = '⚠️ ' + w; });
 }
 
-document.getElementById('backBtn').addEventListener('click', () => {
+$('backBtn').addEventListener('click', () => {
     if (viewStack.length) { renderMessage(viewStack.pop()); window.scrollTo(0, 0); }
 });
 
-/* ── Body viewer ── */
-function showBodyViewer(htmlBody, plainBody) {
-    const viewer  = document.getElementById('bodyViewer');
-    const content = document.getElementById('bodyViewerContent');
-    const badge   = document.getElementById('bodyViewerType');
+/* ── Wydruk: pełne adresy odbiorców mają być rozwinięte ── */
+let recipientsWereOpen = false;
+window.addEventListener('beforeprint', () => {
+    const d = $('recipients').querySelector('details');
+    if (d) { recipientsWereOpen = d.open; d.open = true; }
+});
+window.addEventListener('afterprint', () => {
+    const d = $('recipients').querySelector('details');
+    if (d) d.open = recipientsWereOpen;
+});
+$('printBtn').addEventListener('click', () => window.print());
+
+/* ── Treść ── */
+function showBody(htmlBody, plainBody) {
+    const content = $('bodyViewerContent');
     content.innerHTML = '';
-    viewer.style.display = 'block';
 
     if (htmlBody) {
-        badge.textContent = 'HTML';
-        badge.style.color = 'var(--ok)';
         // Shadow DOM: izolacja CSS maila, bez problemów blob:/srcdoc na file://
         const host   = document.createElement('div');
-        host.className = 'email-shadow-host';
         const shadow = host.attachShadow({ mode: 'closed' });
         // Sanitize przez DOMPurify — usuwa skrypty, event handlery, iframe, niebezpieczne tagi
-        const safe = sanitizeEmailHtml(htmlBody);
-        shadow.innerHTML = '<div style="padding:16px 20px">' + safe + '</div>';
+        shadow.innerHTML = '<div>' + sanitizeEmailHtml(htmlBody) + '</div>';
+        linkifyText(shadow);
         // Otwieraj linki w nowej karcie; blokuj href="javascript:"
         shadow.querySelectorAll('a[href]').forEach(a => {
             const href = (a.getAttribute('href') || '').trim();
@@ -681,36 +516,71 @@ function showBodyViewer(htmlBody, plainBody) {
         });
         content.appendChild(host);
     } else {
-        badge.textContent = 'Tekst';
-        badge.style.color = 'var(--muted)';
-        const pre = document.createElement('pre');
-        pre.textContent = plainBody || '(brak treści)';
-        content.appendChild(pre);
+        const div = document.createElement('div');
+        div.className = 'plain' + (hasTextColumns(plainBody || '') ? ' columns' : '');
+        div.textContent = plainBody || '(brak treści)';
+        linkifyText(div);
+        content.appendChild(div);
     }
 }
 
-/* ── Attachments ──
+/* Co najmniej 3 wiersze z odstępami w środku lub kreskami | | = tabelka z tekstu */
+function hasTextColumns(text) {
+    return text.split('\n').filter(l => /\S(?: {3,}|\t+)\S|\|.+\|/.test(l)).length >= 3;
+}
+
+/* Dzieli tekst na fragmenty { text, href? }; kropka czy nawias za adresem do niego nie należą */
+function splitLinks(text) {
+    const out = [];
+    let last = 0;
+    for (const m of text.matchAll(/\b(?:https?:\/\/|www\.)[^\s<>"„”]+/gi)) {
+        let url = m[0].replace(/[.,;:!?'’*]+$/, '');
+        while (/[)\]]$/.test(url) && !/[(\[]/.test(url)) url = url.slice(0, -1).replace(/[.,;:!?]+$/, '');
+        if (!/^(?:https?:\/\/|www\.)[^\s.\/]/i.test(url)) continue;
+        if (m.index > last) out.push({ text: text.slice(last, m.index) });
+        out.push({ text: url, href: /^www\./i.test(url) ? 'https://' + url : url });
+        last = m.index + url.length;
+    }
+    if (last < text.length) out.push({ text: text.slice(last) });
+    return out;
+}
+
+function linkifyText(root) {
+    const nodes = [];
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+        const node = walker.currentNode;
+        if (/https?:\/\/|www\./i.test(node.data) && !(node.parentElement && node.parentElement.closest('a,style,textarea'))) nodes.push(node);
+    }
+    nodes.forEach(node => {
+        node.replaceWith(...splitLinks(node.data).map(part => {
+            if (!part.href) return document.createTextNode(part.text);
+            const a = document.createElement('a');
+            a.textContent = part.text;
+            a.href = part.href;
+            a.target = '_blank';
+            a.rel = 'noopener noreferrer';
+            return a;
+        }));
+    });
+}
+
+/* ── Załączniki ──
    { name, mimeType, bytes: Uint8Array|null, note?, message? }
    bytes === null: pozycja bez danych w pliku (np. odnośnik) — widoczna na liście, bez pobierania */
-function getFileIcon(mime) {
-    if (mime.startsWith('message/'))       return '✉️';
-    if (mime.startsWith('image/'))         return '🖼️';
-    if (mime === 'application/pdf')        return '📄';
-    if (mime.includes('word') || mime.includes('.document')) return '📝';
-    if (mime.includes('excel') || mime.includes('.sheet'))   return '📊';
-    if (mime.includes('presentation'))    return '📑';
-    if (mime.startsWith('text/'))         return '📃';
-    if (mime.includes('zip') || mime.includes('compressed')) return '🗜️';
-    if (mime.startsWith('audio/'))        return '🎵';
-    if (mime.startsWith('video/'))        return '🎬';
-    if (mime.includes('xml'))             return '📋';
-    return '📎';
+function fileKind(att, ext) {
+    if (isMessageAttachment(att)) return 'mail';
+    if (ext === 'pdf' || att.mimeType === 'application/pdf') return 'pdf';
+    if (/^(docx?|odt|rtf|dotx?)$/.test(ext)) return 'doc';
+    if (/^(xls[xmb]?|ods|csv)$/.test(ext)) return 'sheet';
+    if (att.mimeType.startsWith('image/')) return 'image';
+    return '';
 }
 
 function formatSize(att) {
     if (!att.bytes) return '';
     const bytes = att.bytes.length;
-    if (bytes > 1048576) return (bytes / 1048576).toFixed(1) + ' MB';
+    if (bytes > 1048576) return (bytes / 1048576).toFixed(1).replace('.', ',') + ' MB';
     if (bytes > 1024)    return Math.round(bytes / 1024) + ' KB';
     return bytes + ' B';
 }
@@ -720,29 +590,39 @@ function isMessageAttachment(att) {
         (att.mimeType === 'message/rfc822' || att.mimeType === 'message/global' || /\.(eml|msg)$/i.test(att.name)));
 }
 
-function showAttachments(atts) {
-    currentAttachments = atts;
-    const section = document.getElementById('attSection');
-    const tbody   = document.getElementById('attBody');
-    tbody.innerHTML = '';
-    if (!atts || !atts.length) { section.style.display = 'none'; return; }
-    section.style.display = 'block';
+function countLabel(n) {
+    if (n === 1) return '1 załącznik';
+    return n + (/(^|[^1])[2-4]$/.test(String(n)) ? ' załączniki' : ' załączników');
+}
 
-    atts.forEach((att, i) => {
-        const dot = att.name.lastIndexOf('.');
-        const ext = dot > 0 ? att.name.slice(dot + 1).toUpperCase() : '';
-        const tr  = document.createElement('tr');
-        tr.innerHTML = `
-          <td class="att-icon">${getFileIcon(att.mimeType)}</td>
-          <td><div class="att-name">${escHtml(att.name)}</div>
-              <div class="att-meta">${escHtml(att.note || att.mimeType)}</div></td>
-          <td>${ext ? `<span class="pill">${escHtml(ext)}</span>` : ''}</td>
-          <td class="att-meta">${formatSize(att)}</td>
-          <td>${isMessageAttachment(att) ? `<button class="btn-dl" onclick="openAttachedMessage(${i})">Pokaż</button> ` : ''}${
-                att.bytes ? `<button class="btn-dl" onclick="downloadAttachment(${i})">Pobierz</button>` : ''}</td>`;
-        tbody.appendChild(tr);
+function showAttachments(atts) {
+    currentAttachments = atts || [];
+    const count = currentAttachments.length;
+    const list  = $('attList');
+    list.innerHTML = '';
+    $('attSection').style.display = count ? 'block' : 'none';
+    $('attLink').style.display    = count ? '' : 'none';
+    $('attLink').textContent  = '📎 ' + countLabel(count);
+    $('attTitle').textContent = `Załączniki (${count})`;
+    $('attAllBtn').style.display = currentAttachments.filter(a => a.bytes).length > 1 ? '' : 'none';
+
+    currentAttachments.forEach((att, i) => {
+        const dot  = att.name.lastIndexOf('.');
+        const ext  = dot > 0 ? att.name.slice(dot + 1).toLowerCase() : '';
+        const meta = [formatSize(att), att.note].filter(Boolean).join(' · ');
+        const show = isMessageAttachment(att) ? 'openAttachedMessage' :
+                     att.bytes && DISPLAYABLE_IMAGE.test(att.mimeType) ? 'openImage' : '';
+        const li = document.createElement('li');
+        li.innerHTML = `
+          <span class="att-type ${fileKind(att, ext)}">${escHtml(/^[a-z0-9]{1,5}$/.test(ext) ? ext.toUpperCase() : 'PLIK')}</span>
+          <div class="att-info"><div class="att-name">${escHtml(att.name)}</div><div class="att-meta">${escHtml(meta)}</div></div>
+          <div class="att-actions">${show ? `<button onclick="${show}(${i})">Pokaż</button>` : ''}${
+                att.bytes ? `<button onclick="downloadAttachment(${i})">Pobierz</button>` : ''}</div>`;
+        list.appendChild(li);
     });
 }
+
+$('attLink').addEventListener('click', () => $('attSection').scrollIntoView({ behavior: 'smooth' }));
 
 function escHtml(s) {
     return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -761,21 +641,87 @@ function openAttachedMessage(idx) {
     }
 }
 
-function downloadAttachment(idx) {
-    const att  = currentAttachments[idx];
-    const blob = new Blob([att.bytes], { type: att.mimeType || 'application/octet-stream' });
-    const url  = URL.createObjectURL(blob);
-    const a    = document.createElement('a');
+/* ── Podgląd zdjęcia ── */
+let shownImage = -1;
+function openImage(idx) {
+    shownImage = idx;
+    $('imgName').textContent = currentAttachments[idx].name;
+    $('imgView').src = imageDataUrl(currentAttachments[idx]);
+    $('imgDialog').showModal();
+}
+$('imgView').addEventListener('error', () => {
+    if (shownImage < 0) return;
+    $('imgDialog').close();
+    showStatus('Przeglądarka nie potrafi pokazać tego zdjęcia — pobierz plik.', 'error');
+});
+$('imgCloseBtn').addEventListener('click', () => $('imgDialog').close());
+$('imgDownloadBtn').addEventListener('click', () => downloadAttachment(shownImage));
+$('imgDialog').addEventListener('click', e => { if (e.target === $('imgDialog')) $('imgDialog').close(); });
+$('imgDialog').addEventListener('close', () => { shownImage = -1; $('imgView').removeAttribute('src'); });
+
+/* ── Pobieranie ── */
+function saveBytes(bytes, name, mimeType) {
+    const url = URL.createObjectURL(new Blob([bytes], { type: mimeType || 'application/octet-stream' }));
+    const a   = document.createElement('a');
     a.href     = url;
-    a.download = safeFileName(att.name);
+    a.download = safeFileName(name);
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
-    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
+
+function downloadAttachment(idx) {
+    const att = currentAttachments[idx];
+    saveBytes(att.bytes, att.name, att.mimeType);
+}
+
+$('attAllBtn').addEventListener('click', () => {
+    const files = currentAttachments.filter(a => a.bytes);
+    saveBytes(buildZip(files), 'Załączniki - ' + (currentParsedData.subject || 'wiadomość').slice(0, 80).trim() + '.zip', 'application/zip');
+    if (files.length < currentAttachments.length) showStatus('Część pozycji to same odnośniki — nie ma ich w pliku .zip.', 'success');
+});
 
 function safeFileName(name) {
     return name.replace(/[\\/:*?"<>|\x00-\x1f]/g, '_').slice(-180);
+}
+
+/* Jeden plik zamiast wielu pobrań, które przeglądarki blokują. Bez kompresji, nazwy w UTF-8 */
+function buildZip(files) {
+    const table = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xEDB88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });
+    const crc32 = b => { let c = ~0; for (let i = 0; i < b.length; i++) c = table[(c ^ b[i]) & 255] ^ (c >>> 8); return ~c >>> 0; };
+    const now  = new Date();
+    const time = now.getHours() << 11 | now.getMinutes() << 5 | now.getSeconds() >> 1;
+    const date = (now.getFullYear() - 1980) << 9 | (now.getMonth() + 1) << 5 | now.getDate();
+    const used = new Set(), local = [], central = [];
+    let offset = 0;
+
+    for (const file of files) {
+        const safe = safeFileName(file.name) || 'plik';
+        const dot  = safe.lastIndexOf('.') > 0 ? safe.lastIndexOf('.') : safe.length;
+        let unique = safe;
+        for (let n = 2; used.has(unique.toLowerCase()); n++) unique = `${safe.slice(0, dot)} (${n})${safe.slice(dot)}`;
+        used.add(unique.toLowerCase());
+
+        const name = new TextEncoder().encode(unique), crc = crc32(file.bytes), size = file.bytes.length;
+        const common = [[2, 20], [2, 0x0800], [2, 0], [2, time], [2, date], [4, crc], [4, size], [4, size], [2, name.length], [2, 0]];
+        const head = zipFields([[4, 0x04034b50], ...common]);
+        central.push(zipFields([[4, 0x02014b50], [2, 20], ...common, [2, 0], [2, 0], [2, 0], [4, 0], [4, offset]]), name);
+        local.push(head, name, file.bytes);
+        offset += head.length + name.length + size;
+    }
+    const centralSize = central.reduce((sum, part) => sum + part.length, 0);
+    const end = zipFields([[4, 0x06054b50], [2, 0], [2, 0], [2, files.length], [2, files.length], [4, centralSize], [4, offset], [2, 0]]);
+    const out = new Uint8Array(offset + centralSize + end.length);
+    let pos = 0;
+    for (const part of [...local, ...central, end]) { out.set(part, pos); pos += part.length; }
+    return out;
+}
+
+function zipFields(fields) {
+    const out = [];
+    for (const [bytes, value] of fields) for (let i = 0; i < bytes; i++) out.push(value >>> (8 * i) & 255);
+    return Uint8Array.from(out);
 }
 
 const MIME_EXT = {
@@ -1198,44 +1144,54 @@ function buildGmailUrl(parsed) {
 
 let _toastTimer = null;
 function showStatus(message, type) {
-    const el = status;
-    const txt = document.getElementById('statusText');
-    txt.textContent = message;
-    el.className = 'status ' + type;
-    // force reflow so transition fires even on rapid successive calls
-    void el.offsetWidth;
-    el.classList.add('visible');
+    const el = $('status');
+    el.textContent = message;
+    el.className = 'status visible ' + type;
     clearTimeout(_toastTimer);
-    // Błąd zostaje na ekranie — inaczej po chwili widać pustą stronę bez wyjaśnienia
-    if (type !== 'error') _toastTimer = setTimeout(() => el.classList.remove('visible'), 3000);
+    // Błąd zostaje do kliknięcia — inaczej po chwili widać pustą stronę bez wyjaśnienia
+    if (type !== 'error') _toastTimer = setTimeout(hideStatus, 5000);
+}
+function hideStatus() {
+    clearTimeout(_toastTimer);
+    $('status').classList.remove('visible');
+}
+$('status').addEventListener('click', hideStatus);
+
+/* ── Odpowiedź ── */
+async function copyQuote() {
+    const { replyBody, replyBodyHtml } = currentParsedData;
+    if (replyBodyHtml) {
+        try {
+            await navigator.clipboard.write([new ClipboardItem({
+                'text/html':  new Blob([replyBodyHtml], {type:'text/html'}),
+                'text/plain': new Blob([replyBody],     {type:'text/plain'})
+            })]);
+            return true;
+        } catch(e) { /* spróbuj samego tekstu */ }
+    }
+    try { await navigator.clipboard.writeText(replyBody); return true; }
+    catch(e) { return false; }
 }
 
-document.getElementById('openGmailBtn').addEventListener('click', () => {
-    if (currentGmailUrl) { window.open(currentGmailUrl, '_blank'); showStatus('Gmail otwarty w nowej karcie.', 'success'); }
+const PASTE_KEY = /Mac/.test(navigator.platform) ? 'Cmd+V' : 'Ctrl+V';
+
+$('copyBodyBtn').addEventListener('click', async () => {
+    if (await copyQuote()) showStatus(`Cytat skopiowany. Wklej go skrótem ${PASTE_KEY}.`, 'success');
+    else showStatus('Nie udało się skopiować. Spróbuj ponownie.', 'error');
 });
 
-document.getElementById('copyBodyBtn').addEventListener('click', async () => {
-    if (!currentParsedData) { showStatus('Najpierw wczytaj plik .eml', 'error'); return; }
-    try {
-        if (currentParsedData.replyBodyHtml) {
-            await navigator.clipboard.write([new ClipboardItem({
-                'text/html':  new Blob([currentParsedData.replyBodyHtml], {type:'text/html'}),
-                'text/plain': new Blob([currentParsedData.replyBody],    {type:'text/plain'})
-            })]);
-            showStatus('Sformatowana treść skopiowana! Wklej w Gmail (Ctrl+V)', 'success');
-        } else {
-            await navigator.clipboard.writeText(currentParsedData.replyBody);
-            showStatus('Cytowana treść skopiowana! Wklej w Gmail (Ctrl+V)', 'success');
-        }
-    } catch(err) {
-        try { await navigator.clipboard.writeText(currentParsedData.replyBody); showStatus('Treść skopiowana (tylko tekst). Wklej w Gmail (Ctrl+V)', 'success'); }
-        catch(e2) { showStatus('Błąd kopiowania. Spróbuj ponownie.', 'error'); }
-    }
+$('replyBtn').addEventListener('click', async () => {
+    // Najpierw kopiowanie: po otwarciu nowej karty przeglądarka nie pozwala już pisać do schowka
+    const copied = await copyQuote();
+    const tab = window.open(buildGmailUrl(currentParsedData), '_blank');
+    if (tab) tab.opener = null;
+    if (!tab)         showStatus('Przeglądarka zablokowała nową kartę. Zezwól tej stronie na wyskakujące okna i kliknij ponownie.', 'error');
+    else if (!copied) showStatus('Gmail otwarty, ale cytatu nie udało się skopiować. Użyj „Kopiuj cytat”.', 'error');
+    else              showStatus(`Gmail otwarty, cytat skopiowany. Wklej go w treść skrótem ${PASTE_KEY}.`, 'success');
 });
 
 /* ── Auto-load: embedded (plik lokalny) lub URL hash ── */
 function loadFromBase64(b64, filename) {
-    showStatus('Ładowanie pliku…', 'success');
     try {
         const binary = atob(b64);
         const bytes  = new Uint8Array(binary.length);
