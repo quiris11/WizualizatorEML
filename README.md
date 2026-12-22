@@ -19,7 +19,8 @@ Kolejność działania po dwukliku:
 5. JavaScript parsuje wiadomość lokalnie i wyświetla:
     - nadawcę, odbiorcę, temat
     - treść wiadomości (HTML lub tekst)
-    - załączniki z możliwością pobrania
+    - załączniki z możliwością pobrania; dołączone wiadomości można otworzyć przyciskiem „Pokaż”
+    - żółte ostrzeżenie, gdy czegoś nie da się pokazać (np. załącznik jest tylko odnośnikiem)
 
 **Na Linuksie** — instalator rejestruje plik `.desktop` jako domyślną aplikację do otwierania `.eml`oraz `.msg` 
 
@@ -258,6 +259,8 @@ Dwuklik .eml
                    ├─ Renderuje HTML maila w Shadow DOM (izolacja CSS)
                    └─ Załączniki: lista z możliwością pobrania
 ```
+
+Testy odczytu wiadomości (wymagają Node.js): `node --test tests/test-odczytu.js`
 
 Plik tymczasowy jest automatycznie usuwany po 10 sekundach od otwarcia w przeglądarce (po 30 sekundach, gdy przeglądarka na Linuksie pochodzi ze Snapa).
 

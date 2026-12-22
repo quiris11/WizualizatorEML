@@ -16,13 +16,33 @@ param(
 $TEMPLATE    = Join-Path $PSScriptRoot "index.html"
 $MAX_SIZE_MB = 50
 
+# ── Komunikat o błędzie ──
+# Po dwukliku okno PowerShella jest ukryte, więc sam Write-Error byłby niewidoczny.
+function Show-Problem([string]$Message) {
+    try {
+        Add-Type -AssemblyName System.Windows.Forms
+        $owner = New-Object System.Windows.Forms.Form -Property @{ TopMost = $true }
+        [void][System.Windows.Forms.MessageBox]::Show($owner, $Message, "Wizualizator EML", "OK", "Warning")
+        $owner.Dispose()
+    } catch {
+        Write-Warning "Nie udało się pokazać okienka: $($_.Exception.Message)"
+    }
+    Write-Error $Message -ErrorAction Continue
+}
+
+# Każdy nieprzewidziany błąd (np. plik zablokowany przez inny program) też ma być widoczny
+trap {
+    Show-Problem "Nie udało się otworzyć wiadomości:`n$EmlFile`n`n$($_.Exception.Message)"
+    exit 1
+}
+
 # ── Sprawdzenie pliku ──
 if (-not (Test-Path -LiteralPath $EmlFile)) {
-    Write-Error "Błąd: plik nie istnieje: $EmlFile"
+    Show-Problem "Plik nie istnieje:`n$EmlFile"
     exit 1
 }
 if (-not (Test-Path -LiteralPath $TEMPLATE)) {
-    Write-Error "Błąd: brak szablonu: $TEMPLATE`nUruchom: setup-windows-admin.ps1"
+    Show-Problem "Brak pliku programu:`n$TEMPLATE`n`nZainstaluj program ponownie (setup-windows-admin.ps1)."
     exit 1
 }
 
@@ -30,7 +50,7 @@ if (-not (Test-Path -LiteralPath $TEMPLATE)) {
 $sizeBytes = (Get-Item -LiteralPath $EmlFile -Force).Length
 $sizeMB    = $sizeBytes / 1MB
 if ($sizeMB -ge $MAX_SIZE_MB) {
-    Write-Error "Błąd: plik za duży ($([math]::Round($sizeMB, 1)) MB). Limit: $MAX_SIZE_MB MB."
+    Show-Problem "Wiadomość jest za duża ($([math]::Round($sizeMB, 1)) MB). Limit to $MAX_SIZE_MB MB.`n`n$EmlFile`n`nOtwórz ją w programie pocztowym, np. w Outlooku."
     exit 1
 }
 
