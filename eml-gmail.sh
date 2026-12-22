@@ -57,12 +57,24 @@ fi
 # ── Tworzenie tymczasowego pliku HTML z wbudowanymi danymi EML ──
 # Python obsługuje duże pliki bez ograniczeń powłoki (ARG_MAX)
 # mktemp: na macOS nie obsługuje suffixu w ścieżce — używamy -t + mv
+CLEANUP_DELAY=10
 if [[ "$(uname)" == "Darwin" ]]; then
     TMPFILE=$(mktemp -t eml-gmail)
     mv "$TMPFILE" "${TMPFILE}.html"
     TMPFILE="${TMPFILE}.html"
 else
-    TMPFILE=$(mktemp /tmp/eml-gmail-XXXXXX.html)
+    TMP_BASE="/tmp"
+    # Przeglądarka ze Snapa (np. Firefox w Ubuntu) nie widzi /tmp —
+    # zapisz plik w jej własnym katalogu ~/snap/<nazwa>/common
+    BROWSER_DESKTOP=$(xdg-mime query default text/html 2>/dev/null || true)
+    if [[ "$BROWSER_DESKTOP" == *_*.desktop && -e "/var/lib/snapd/desktop/applications/$BROWSER_DESKTOP" ]]; then
+        SNAP_DIR="$HOME/snap/${BROWSER_DESKTOP%%_*}/common"
+        if mkdir -p "$SNAP_DIR" 2>/dev/null; then
+            TMP_BASE="$SNAP_DIR"
+            CLEANUP_DELAY=30   # pierwszy start Snapa bywa wolny
+        fi
+    fi
+    TMPFILE=$(mktemp "$TMP_BASE/eml-gmail-XXXXXX.html")
 fi
 
 python3 - "$FILE" "$TEMPLATE" "$TMPFILE" << 'PYEOF'
@@ -104,8 +116,8 @@ print(f"Wygenerowano: {output_path}  ({size_kb} KB)")
 PYEOF
 
 # Poczekaj aż przeglądarka wczyta plik, potem usuń
-# 10 sekund dla pewności przy dużych plikach lub wolnych maszynach
-sleep 10 && rm -f "$TMPFILE" &
+# Odcięcie wejścia/wyjścia jest konieczne: inaczej aplikacja macOS czeka na koniec sprzątania
+( sleep "$CLEANUP_DELAY"; rm -f "$TMPFILE" ) </dev/null >/dev/null 2>&1 &
 disown $!
 
 # ── Otwarcie przeglądarki ──

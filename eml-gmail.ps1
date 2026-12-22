@@ -1,8 +1,8 @@
-#Requires -Version 5.1
+﻿#Requires -Version 5.1
 # eml-gmail.ps1 — otwiera plik .eml / .msg jako lokalny podgląd HTML
 #
 # Instalacja:
-#   powershell -ExecutionPolicy Bypass -File setup-windows.ps1
+#   powershell -ExecutionPolicy Bypass -File setup-windows-admin.ps1
 #
 # Użycie:
 #   powershell -File eml-gmail.ps1 C:\Pobrane\wiadomosc.eml
@@ -17,17 +17,17 @@ $TEMPLATE    = Join-Path $PSScriptRoot "index.html"
 $MAX_SIZE_MB = 50
 
 # ── Sprawdzenie pliku ──
-if (-not (Test-Path $EmlFile)) {
+if (-not (Test-Path -LiteralPath $EmlFile)) {
     Write-Error "Błąd: plik nie istnieje: $EmlFile"
     exit 1
 }
-if (-not (Test-Path $TEMPLATE)) {
-    Write-Error "Błąd: brak szablonu: $TEMPLATE`nUruchom: setup-windows.ps1"
+if (-not (Test-Path -LiteralPath $TEMPLATE)) {
+    Write-Error "Błąd: brak szablonu: $TEMPLATE`nUruchom: setup-windows-admin.ps1"
     exit 1
 }
 
 # ── Sprawdzenie rozmiaru ──
-$sizeBytes = (Get-Item $EmlFile).Length
+$sizeBytes = (Get-Item -LiteralPath $EmlFile -Force).Length
 $sizeMB    = $sizeBytes / 1MB
 if ($sizeMB -ge $MAX_SIZE_MB) {
     Write-Error "Błąd: plik za duży ($([math]::Round($sizeMB, 1)) MB). Limit: $MAX_SIZE_MB MB."
@@ -37,7 +37,7 @@ if ($sizeMB -ge $MAX_SIZE_MB) {
 Write-Host "Rozmiar pliku: $sizeBytes B"
 
 # ── Kodowanie Base64 (wbudowane w PowerShell — bez Pythona) ──
-$bytes = [System.IO.File]::ReadAllBytes((Resolve-Path $EmlFile).Path)
+$bytes = [System.IO.File]::ReadAllBytes((Resolve-Path -LiteralPath $EmlFile).ProviderPath)
 $b64   = [System.Convert]::ToBase64String($bytes)
 Write-Host "base64: $($b64.Length) znaków"
 
@@ -51,6 +51,11 @@ $inject   = "<script>window.EMBEDDED_EML=$b64Json;window.EMBEDDED_EML_NAME=$file
 $headIdx  = $html.LastIndexOf('</head>')
 $html     = $html.Substring(0, $headIdx) + "$inject`n</head>" + $html.Substring($headIdx + 7)
 
+# ── Usunięcie pozostałości po wcześniejszych uruchomieniach ──
+Get-ChildItem -Path ([System.IO.Path]::GetTempPath()) -Filter "eml-gmail-*.html" -File -ErrorAction SilentlyContinue |
+    Where-Object { $_.Name -match '^eml-gmail-\d+\.html$' -and $_.LastWriteTime -lt (Get-Date).AddMinutes(-1) } |
+    Remove-Item -Force -ErrorAction SilentlyContinue
+
 # ── Zapis tymczasowego pliku HTML ──
 $tmpFile = [System.IO.Path]::Combine([System.IO.Path]::GetTempPath(), "eml-gmail-$PID.html")
 [System.IO.File]::WriteAllText($tmpFile, $html, [System.Text.Encoding]::UTF8)
@@ -58,16 +63,7 @@ $tmpFile = [System.IO.Path]::Combine([System.IO.Path]::GetTempPath(), "eml-gmail
 Write-Host "Otwieranie przeglądarki..."
 Start-Process $tmpFile
 
-# ── Usunięcie pliku tymczasowego po 5 sekundach (w tle) ──
-$job = Start-Job -ScriptBlock {
-    param($f)
-    Start-Sleep 10   # 10 sekund dla pewności przy dużych plikach
-    Remove-Item $f -Force -ErrorAction SilentlyContinue
-} -ArgumentList $tmpFile
-# Rejestruj job do auto-cleanup — nie blokuj głównego wątku
-Register-ObjectEvent -InputObject $job -EventName StateChanged -Action {
-    if ($Event.SourceEventArgs.JobStateInfo.State -in 'Completed','Failed') {
-        $Event.SourceArgs[0] | Remove-Job -Force -ErrorAction SilentlyContinue
-        Unregister-Event -SubscriptionId $Event.EventIdentifier
-    }
-} | Out-Null
+# ── Usunięcie pliku tymczasowego ──
+# Skrypt musi doczekać do końca: zadanie w tle (Start-Job) ginie razem z nim.
+Start-Sleep -Seconds 10
+Remove-Item -LiteralPath $tmpFile -Force -ErrorAction SilentlyContinue

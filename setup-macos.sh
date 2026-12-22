@@ -9,6 +9,9 @@
 
 set -euo pipefail
 
+# Pliki źródłowe leżą obok instalatora — niezależnie od katalogu uruchomienia
+cd "$(dirname "${BASH_SOURCE[0]}")"
+
 SCRIPT_SRC="./eml-gmail.sh"
 TEMPLATE_SRC="./EML-Gmail.html"
 
@@ -48,8 +51,10 @@ echo "  ✔ Szablon zainstalowany"
 
 # ── Instalacja skryptu CLI ──
 echo "▶ Instalacja skryptu CLI → $BIN_DEST"
+# Na świeżym Macu z Apple Silicon /usr/local/bin może nie istnieć
+sudo mkdir -p "$(dirname "$BIN_DEST")"
 sudo cp "$SCRIPT_SRC" "$BIN_DEST"
-sudo chmod +x "$BIN_DEST"
+sudo chmod 755 "$BIN_DEST"
 echo "  ✔ Skrypt zainstalowany"
 
 # ── Usuń starą wersję aplikacji ──
@@ -128,8 +133,13 @@ fi
 
 # ── Ustaw jako domyślną aplikację ──
 if command -v duti &>/dev/null; then
-    duti -s "$BUNDLE_ID" com.apple.mail.email all
-    echo "  ✔ Ustawiono jako domyślną aplikację dla .eml / .msg"
+    for TYPE in com.apple.mail.email .msg; do
+        if duti -s "$BUNDLE_ID" "$TYPE" all; then
+            echo "  ✔ Ustawiono jako domyślną aplikację dla $TYPE"
+        else
+            echo "  ⚠  Nie udało się ustawić domyślnej aplikacji dla $TYPE — ustaw ręcznie w Finderze"
+        fi
+    done
 else
     echo ""
     echo "  ⚠  duti nie jest zainstalowane."

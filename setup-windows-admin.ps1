@@ -8,9 +8,20 @@
 
 $ErrorActionPreference = "Stop"
 
-$SCRIPT_SRC        = ".\eml-gmail.ps1"
-$TEMPLATE_SRC      = ".\EML-Gmail.html"
-$UNINSTALLER_SRC   = ".\uninstall-windows-admin.ps1"
+# -- 32-bitowy PowerShell (np. Intune/SCCM) widzi inne katalogi i rejestr: przejdz na 64-bitowy --
+if ([Environment]::Is64BitOperatingSystem -and -not [Environment]::Is64BitProcess) {
+    & "$env:SystemRoot\SysNative\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File $PSCommandPath
+    exit $LASTEXITCODE
+}
+
+# New-Item -Force na istniejacym kluczu rejestru KASUJE jego zawartosc - tworz tylko brakujace
+function Confirm-RegKey([string]$Path) {
+    if (-not (Test-Path -LiteralPath $Path)) { New-Item -Force -Path $Path | Out-Null }
+}
+
+$SCRIPT_SRC        = "$PSScriptRoot\eml-gmail.ps1"
+$TEMPLATE_SRC      = "$PSScriptRoot\EML-Gmail.html"
+$UNINSTALLER_SRC   = "$PSScriptRoot\uninstall-windows-admin.ps1"
 $INSTALL_DIR       = "$env:ProgramFiles\eml-gmail"
 $TEMPLATE_DST      = "$INSTALL_DIR\index.html"
 $SCRIPT_DST        = "$INSTALL_DIR\eml-gmail.ps1"
@@ -18,6 +29,10 @@ $BAT_DST           = "$INSTALL_DIR\eml-gmail.bat"
 $UNINSTALLER_DST   = "$INSTALL_DIR\uninstall.ps1"
 $LAUNCHER_DST      = "$INSTALL_DIR\uninstall-launcher.bat"
 $PROG_ID           = "EML.Viewer"
+$ASSOC_XML         = "$INSTALL_DIR\default-associations.xml"
+$CAPS_KEY          = "Software\eml-gmail\Capabilities"
+$POLICY_KEY        = "HKLM:\Software\Policies\Microsoft\Windows\System"
+$POLICY_NAME       = "DefaultAssociationsConfiguration"
 $iconPath          = "$env:SystemRoot\System32\shell32.dll,70"
 
 # -- Sprawdzenie plikow zrodlowych --
@@ -39,64 +54,101 @@ if (Test-Path $UNINSTALLER_SRC) {
     Write-Warning "  UWAGA: brak $UNINSTALLER_SRC - dezinstalator nie zostal skopiowany"
 }
 
+# Zdejmij znacznik "pobrane z internetu", ktory moze blokowac uruchamianie
+Get-ChildItem -LiteralPath $INSTALL_DIR -File | Unblock-File
+
 # -- Launcher dezinstalatora (prosba o UAC + widoczne okno) --
 $launcherContent = "@echo off`r`npowershell.exe -NoProfile -ExecutionPolicy Bypass -Command " +
     "`"Start-Process powershell.exe -Verb RunAs " +
-    "-ArgumentList @('-NonInteractive','-ExecutionPolicy','Bypass','-File','%~dp0uninstall.ps1')`"`r`n"
+    "-ArgumentList '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File \`"%~dp0uninstall.ps1\`"'`"`r`n"
 [System.IO.File]::WriteAllText($LAUNCHER_DST, $launcherContent, [System.Text.Encoding]::ASCII)
 Write-Host "  OK Launcher dezinstalatora zainstalowany"
 
 # -- Wrapper .bat --
 $psExe = (Get-Command powershell.exe).Source
-$batContent = "@echo off`r`n`"$psExe`" -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$SCRIPT_DST`" %*`r`n"
+$batContent = "@echo off`r`n`"$psExe`" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File `"$SCRIPT_DST`" %*`r`n"
 [System.IO.File]::WriteAllText($BAT_DST, $batContent, [System.Text.Encoding]::ASCII)
 Write-Host "  OK Wrapper eml-gmail.bat zainstalowany"
 
 # -- Dodanie do PATH systemowego (HKLM) --
-$sysPath = [System.Environment]::GetEnvironmentVariable("PATH", [System.EnvironmentVariableTarget]::Machine)
-if ($sysPath -notlike "*$INSTALL_DIR*") {
-    [System.Environment]::SetEnvironmentVariable("PATH", "$sysPath;$INSTALL_DIR", [System.EnvironmentVariableTarget]::Machine)
+# Odczyt bez rozwijania zmiennych, zeby nie zniszczyc wpisow typu %SystemRoot%
+$envKey  = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey("SYSTEM\CurrentControlSet\Control\Session Manager\Environment", $true)
+$sysPath = [string]$envKey.GetValue("Path", "", [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)
+if (($sysPath -split ";") -notcontains $INSTALL_DIR) {
+    $envKey.SetValue("Path", ($sysPath.TrimEnd(";") + ";" + $INSTALL_DIR), [Microsoft.Win32.RegistryValueKind]::ExpandString)
+    # Usuniecie nieistniejacej zmiennej tylko powiadamia system o zmianie srodowiska
+    [System.Environment]::SetEnvironmentVariable("EML_GMAIL_REFRESH", $null, [System.EnvironmentVariableTarget]::Machine)
     Write-Host "  OK Dodano $INSTALL_DIR do systemowego PATH"
 } else {
     Write-Host "  OK PATH systemowy juz zawiera katalog instalacji"
 }
+$envKey.Close()
 
 # -- Rejestracja skojarzenia w HKLM --
 Write-Host "Rejestracja skojarzen w HKLM..."
-$openCmd = "`"$psExe`" -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$SCRIPT_DST`" `"%1`""
+$openCmd = "`"$psExe`" -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$SCRIPT_DST`" `"%1`""
 $regBase = "HKLM:\Software\Classes"
 
 foreach ($ext in @(".eml", ".msg")) {
     # Upewnij sie, ze klucz rozszerzenia istnieje (nie nadpisuj Default jesli juz jest)
-    if (-not (Test-Path "$regBase\$ext")) {
-        New-Item -Force -Path "$regBase\$ext" | Out-Null
-    }
+    Confirm-RegKey "$regBase\$ext"
 
     # Rejestruj tylko w OpenWithProgids - nie zmieniaj domyslnego handlera
-    New-Item -Force -Path "$regBase\$ext\OpenWithProgids" | Out-Null
+    Confirm-RegKey "$regBase\$ext\OpenWithProgids"
     Set-ItemProperty -Path "$regBase\$ext\OpenWithProgids" -Name $PROG_ID -Value "" -Type String
     Write-Host "  OK Dodano $PROG_ID do OpenWithProgids dla $ext (domyslny handler zachowany)"
 }
 
 # -- Rejestracja ProgID EML.Viewer --
-New-Item -Force -Path "$regBase\$PROG_ID"                          | Out-Null
+Confirm-RegKey "$regBase\$PROG_ID"
 Set-ItemProperty -Path "$regBase\$PROG_ID" -Name "(Default)"       -Value "Wizualizator EML"
-New-Item -Force -Path "$regBase\$PROG_ID\DefaultIcon"              | Out-Null
+Confirm-RegKey "$regBase\$PROG_ID\DefaultIcon"
 Set-ItemProperty -Path "$regBase\$PROG_ID\DefaultIcon" -Name "(Default)" -Value $iconPath
-New-Item -Force -Path "$regBase\$PROG_ID\shell\open\command"       | Out-Null
+Confirm-RegKey "$regBase\$PROG_ID\shell\open\command"
 Set-ItemProperty -Path "$regBase\$PROG_ID\shell\open\command" -Name "(Default)" -Value $openCmd
 
-New-Item -Force -Path "HKLM:\Software\RegisteredApplications"     | Out-Null
+# Opis programu dla ustawien "Aplikacje domyslne"
+Confirm-RegKey "HKLM:\$CAPS_KEY\FileAssociations"
+Set-ItemProperty -Path "HKLM:\$CAPS_KEY" -Name "ApplicationName"        -Value "Wizualizator EML"
+Set-ItemProperty -Path "HKLM:\$CAPS_KEY" -Name "ApplicationDescription" -Value "Lokalny podglad plikow .eml i .msg"
+foreach ($ext in @(".eml", ".msg")) {
+    Set-ItemProperty -Path "HKLM:\$CAPS_KEY\FileAssociations" -Name $ext -Value $PROG_ID
+}
+Confirm-RegKey "HKLM:\Software\RegisteredApplications"
 Set-ItemProperty -Path "HKLM:\Software\RegisteredApplications" -Name "WizualizatorEML" `
-    -Value "Software\Classes\$PROG_ID"
+    -Value $CAPS_KEY
 Write-Host "  OK ProgID $PROG_ID zarejestrowany (.eml i .msg w OpenWithProgids)"
+
+# -- Wymuszenie .eml jako domyslnego (zasada systemu, stosowana przy kazdym logowaniu) --
+# Nie zmieniamy domyslnego handlera w HKLM\Software\Classes - to uruchamialo naprawe Office.
+Write-Host "Wymuszanie otwierania .eml w Wizualizatorze..."
+$assocContent = @"
+<?xml version="1.0" encoding="UTF-8"?>
+<DefaultAssociations>
+    <Association Identifier=".eml" ProgId="$PROG_ID" ApplicationName="Wizualizator EML" />
+</DefaultAssociations>
+"@
+[System.IO.File]::WriteAllText($ASSOC_XML, $assocContent, [System.Text.Encoding]::ASCII)
+Confirm-RegKey $POLICY_KEY
+$currentPolicy = (Get-ItemProperty -Path $POLICY_KEY -Name $POLICY_NAME -ErrorAction SilentlyContinue).$POLICY_NAME
+if ($currentPolicy -and $currentPolicy -ne $ASSOC_XML) {
+    Write-Warning "  Ten komputer ma juz zasade domyslnych aplikacji: $currentPolicy"
+    Write-Warning "  Nie nadpisuje jej. Dopisz do tamtego pliku wiersz Association z $ASSOC_XML"
+} else {
+    Set-ItemProperty -Path $POLICY_KEY -Name $POLICY_NAME -Value $ASSOC_XML -Type String
+    Write-Host "  OK Zasada ustawiona - zadziala po ponownym zalogowaniu uzytkownika"
+}
+if (-not (Get-CimInstance Win32_ComputerSystem).PartOfDomain) {
+    Write-Warning "  Komputer nie jest w domenie - Windows moze zignorowac te zasade."
+    Write-Warning "  Wtedy kazdy uzytkownik wybiera raz: PPM na .eml > Otworz za pomoca > Wizualizator EML > Zawsze"
+}
 
 # -- Rejestracja w Dodaj/Usun Programy (ARP) --
 Write-Host "Rejestracja w Dodaj/Usun Programy..."
 $arpKey = "HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\WizualizatorEML"
-New-Item -Force -Path $arpKey | Out-Null
+Confirm-RegKey $arpKey
 Set-ItemProperty -Path $arpKey -Name "DisplayName"          -Value "Wizualizator EML"
-Set-ItemProperty -Path $arpKey -Name "DisplayVersion"       -Value "1.0"
+Set-ItemProperty -Path $arpKey -Name "DisplayVersion"       -Value "1.1"
 Set-ItemProperty -Path $arpKey -Name "Publisher"            -Value "eml-gmail"
 Set-ItemProperty -Path $arpKey -Name "InstallDate"          -Value (Get-Date -Format "yyyyMMdd")
 Set-ItemProperty -Path $arpKey -Name "InstallLocation"      -Value $INSTALL_DIR

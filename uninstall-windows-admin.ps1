@@ -8,6 +8,12 @@
 
 $ErrorActionPreference = "Stop"
 
+# -- 32-bitowy PowerShell (np. Intune/SCCM) widzi inne katalogi i rejestr: przejdz na 64-bitowy --
+if ([Environment]::Is64BitOperatingSystem -and -not [Environment]::Is64BitProcess) {
+    & "$env:SystemRoot\SysNative\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File $PSCommandPath
+    exit $LASTEXITCODE
+}
+
 $INSTALL_DIR  = "$env:ProgramFiles\eml-gmail"
 $PROG_ID      = "EML.Viewer"
 $regBase      = "HKLM:\Software\Classes"
@@ -52,6 +58,18 @@ if (Test-Path $progIdPath) {
     Write-Host "  INFO ProgID $PROG_ID nie istnieje, pomijam"
 }
 
+# -- Usuniecie zasady wymuszajacej .eml (tylko jesli wskazuje na nasz plik) --
+$policyKey  = "HKLM:\Software\Policies\Microsoft\Windows\System"
+$policyName = "DefaultAssociationsConfiguration"
+$policyVal  = (Get-ItemProperty -Path $policyKey -Name $policyName -ErrorAction SilentlyContinue).$policyName
+if ($policyVal -eq "$INSTALL_DIR\default-associations.xml") {
+    Remove-ItemProperty -Path $policyKey -Name $policyName
+    Write-Host "  OK Usunieto zasade wymuszajaca .eml" -ForegroundColor Green
+}
+if (Test-Path "HKLM:\Software\eml-gmail") {
+    Remove-Item -Recurse -Force -Path "HKLM:\Software\eml-gmail"
+}
+
 # -- Usuniecie z RegisteredApplications --
 $regAppPath = "HKLM:\Software\RegisteredApplications"
 if ((Get-ItemProperty -Path $regAppPath -Name "WizualizatorEML" -ErrorAction SilentlyContinue) -ne $null) {
@@ -63,14 +81,17 @@ if ((Get-ItemProperty -Path $regAppPath -Name "WizualizatorEML" -ErrorAction Sil
 
 # -- Usuniecie z PATH systemowego --
 Write-Host "Usuwanie z systemowego PATH..."
-$sysPath = [System.Environment]::GetEnvironmentVariable("PATH", [System.EnvironmentVariableTarget]::Machine)
-if ($sysPath -like "*$INSTALL_DIR*") {
-    $newPath = ($sysPath -split ";" | Where-Object { $_.Trim() -ne $INSTALL_DIR.Trim() }) -join ";"
-    [System.Environment]::SetEnvironmentVariable("PATH", $newPath, [System.EnvironmentVariableTarget]::Machine)
+$envKey  = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey("SYSTEM\CurrentControlSet\Control\Session Manager\Environment", $true)
+$sysPath = [string]$envKey.GetValue("Path", "", [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)
+if (($sysPath -split ";") -contains $INSTALL_DIR) {
+    $newPath = ($sysPath -split ";" | Where-Object { $_ -ne $INSTALL_DIR }) -join ";"
+    $envKey.SetValue("Path", $newPath, [Microsoft.Win32.RegistryValueKind]::ExpandString)
+    [System.Environment]::SetEnvironmentVariable("EML_GMAIL_REFRESH", $null, [System.EnvironmentVariableTarget]::Machine)
     Write-Host "  OK Usunieto $INSTALL_DIR z PATH" -ForegroundColor Green
 } else {
     Write-Host "  INFO Brak wpisu w PATH, pomijam"
 }
+$envKey.Close()
 
 # -- Powiadomienie Explorera (przed usunieciem plikow) --
 Add-Type -MemberDefinition '[DllImport("shell32.dll")] public static extern void SHChangeNotify(int e, uint f, IntPtr a, IntPtr b);' -Name WinAPI -Namespace Shell32 -ErrorAction SilentlyContinue

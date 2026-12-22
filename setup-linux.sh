@@ -8,6 +8,9 @@
 
 set -euo pipefail
 
+# Pliki źródłowe leżą obok instalatora — niezależnie od katalogu uruchomienia
+cd "$(dirname "${BASH_SOURCE[0]}")"
+
 SCRIPT_SRC="./eml-gmail.sh"
 TEMPLATE_SRC="./EML-Gmail.html"
 
@@ -47,8 +50,9 @@ fi
 
 # ── Instalacja skryptu CLI ──
 echo "▶ Instalacja skryptu CLI → $BIN_DEST"
+sudo mkdir -p "$(dirname "$BIN_DEST")"
 sudo cp "$SCRIPT_SRC" "$BIN_DEST"
-sudo chmod +x "$BIN_DEST"
+sudo chmod 755 "$BIN_DEST"
 echo "  ✔ Skrypt zainstalowany"
 
 # ── Instalacja szablonu HTML ──

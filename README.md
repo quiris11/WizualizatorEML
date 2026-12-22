@@ -27,7 +27,7 @@ Kolejność działania po dwukliku:
 która odbiera zdarzenia otwarcia pliku (`on open`) i przekazuje ścieżkę do skryptu.
 
 **Na Windows** — instalator rejestruje aplikację w rejestrze systemowym
-(`HKLM\Software\Classes`) dla wszystkich użytkowników i wywołuje skrypt PowerShell przy każdym otwarciu pliku. Skojarzenie domyślne ustawiane jest przez GPO.
+(`HKLM\Software\Classes`) dla wszystkich użytkowników i wywołuje skrypt PowerShell przy każdym otwarciu pliku. Otwieranie `.eml` wymusza zasadą systemową.
 
 ***
 
@@ -145,7 +145,7 @@ Instalator automatycznie:
 
 - Kopiuje skrypt CLI → `/usr/local/bin/eml-gmail`
 - Kopiuje szablon HTML → `/usr/local/share/eml-gmail/index.html`
-- Kompiluje aplikację AppleScript → `~/Applications/Wizualizator EML.app`
+- Kompiluje aplikację AppleScript → `/Applications/Wizualizator EML.app`
 - Usuwa atrybut kwarantanny (`xattr -cr`)
 - Podpisuje aplikację ad-hoc (`codesign --sign -`)
 - Rejestruje w Launch Services
@@ -177,7 +177,8 @@ open -a "Wizualizator EML" ~/wiadomosc.eml       # symulacja dwukliku
 Instalator `setup-windows-admin.ps1` wymaga uprawnień administratora i instaluje aplikację dla **wszystkich użytkowników** na komputerze.
 
 ```cmd
-:: Uruchom CMD jako Administrator, następnie:
+:: Uruchom CMD jako Administrator, przejdź do katalogu z plikami, następnie:
+cd /d C:\sciezka\do\WizualizatorEML
 powershell.exe -ExecutionPolicy Bypass -File setup-windows-admin.ps1
 ```
 
@@ -190,6 +191,7 @@ Instalator automatycznie:
 - Dodaje katalog instalacji do systemowego `PATH` (`HKLM`)
 - Rejestruje ProgID `EML.Viewer` w rejestrze systemowym (`HKLM\Software\Classes`)
 - Dodaje aplikację do `OpenWithProgids` dla `.eml` i `.msg` — **bez nadpisywania domyślnego handlera**
+- Wymusza otwieranie `.eml` w Wizualizatorze przez zasadę domyślnych aplikacji (działa po ponownym zalogowaniu)
 - Rejestruje aplikację w Dodaj/Usuń Programy
 - Powiadamia Eksploratora Windows o zmianie skojarzeń
 
@@ -199,9 +201,14 @@ Instalator automatycznie:
 eml-gmail C:\Users\user\Pobrane\wiadomosc.eml
 ```
 
-### Ustawienie domyślnej aplikacji przez GPO
+### Wymuszenie domyślnej aplikacji
 
-Instalator celowo **nie nadpisuje** domyślnego handlera `.eml`/`.msg` — zapobiega to uruchamianiu naprawy przez Office 2016/2019. Skojarzenie domyślne ustawia się przez GPO przy użyciu pliku XML:
+Instalator tworzy `%ProgramFiles%\eml-gmail\default-associations.xml` i ustawia zasadę systemową, która przy każdym logowaniu przypisuje `.eml` do Wizualizatora. Pliki `.msg` pozostają przy dotychczasowym programie.
+
+- **Komputer poza domeną:** Windows może zignorować zasadę. Wtedy każdy użytkownik wybiera raz: PPM na plik `.eml` → Otwórz za pomocą → Wizualizator EML → Zawsze.
+- **Komputer z istniejącą zasadą domyślnych aplikacji:** instalator jej nie nadpisuje, tylko wyświetla ostrzeżenie. Dopisz wtedy wiersz do pliku używanego przez GPO.
+
+Domyślny handler w `HKLM\Software\Classes` nie jest zmieniany — zapobiega to uruchamianiu naprawy przez Office 2016/2019. Przykład pliku dla centralnego GPO (wiersz `.msg` opcjonalny):
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -252,5 +259,5 @@ Dwuklik .eml
                    └─ Załączniki: lista z możliwością pobrania
 ```
 
-Plik tymczasowy jest automatycznie usuwany po 2 sekundach od otwarcia w przeglądarce.
+Plik tymczasowy jest automatycznie usuwany po 10 sekundach od otwarcia w przeglądarce (po 30 sekundach, gdy przeglądarka na Linuksie pochodzi ze Snapa).
 
